@@ -6,11 +6,13 @@ import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
 import "@testing-library/jest-dom";
 import { CookieJar } from "tough-cookie";
 import ComponentDetail, { clientLoader } from "~/routes/detail-component";
+import { clientLoader as cartClientLoader } from "~/routes/cart";
 import Login from "~/routes/login";
 import Components from "~/routes/components";
 import { getComponents } from "~/services/components-service";
 import { getPublicUser } from "~/services/users-service";
 import { useUserStore } from "~/stores/user-store";
+import Cart from "~/routes/cart";
 
 describe("ComponentDetailPageIntegration", () => {
 
@@ -131,28 +133,27 @@ describe("ComponentDetailPageIntegration", () => {
   });
 
   it("renders no stock warning when stock is 0", async () => {
-    const componentData = await clientLoader({ params: { id: "4" } } as Parameters<typeof clientLoader>[0]);
+    const user = userEvent.setup();
+    const RouterStub = createRoutesStub([
+      { path: "/login", Component: Login },
+      { path: "/", Component: () => <Navigate to="/components/4" replace /> },
+      { path: "/components/:id", Component: ComponentDetail, loader: clientLoader },
+    ]);
 
-    const router = createMemoryRouter(
-      [{
-          path: "/components/:id",
-          element: <ComponentDetail loaderData={componentData} />,
-      }],
-      {
-        initialEntries: ["/components/1"],
-      }
-    );
+    render(<RouterStub initialEntries={["/login"]} />);
 
-    render(<RouterProvider router={router} />);
+    await user.type(screen.getByLabelText("Correo electrónico:"), "user@example.com");
+    await user.type(screen.getByLabelText("Contraseña:"), "userpass");
+    await user.click(screen.getByRole("button", { name: /Iniciar sesión/i }));
   
     await waitFor(() => {
       expect(screen.getByText("¡No hay stock!")).toBeInTheDocument();
-      expect(document.getElementById("add-to-cart-button")).toBeDisabled();
+      expect(screen.getByRole("button", { name: /Sin stock/i })).toBeInTheDocument();
     });
 
   });
 
-  it("shows only the component add to cart button for non-registered users", async () => {
+  it("does not show any action buttons for non-registered users", async () => {
     const componentData = await clientLoader({ params: { id: "1" } } as Parameters<typeof clientLoader>[0]);
 
     const router = createMemoryRouter(
@@ -168,7 +169,7 @@ describe("ComponentDetailPageIntegration", () => {
     render(<RouterProvider router={router} />);
 
     await waitFor(() => {
-      expect(document.getElementById("add-to-cart-button")).toBeInTheDocument();
+      expect(document.getElementById("add-to-cart-button")).not.toBeInTheDocument();
       expect(document.getElementById("edit-component-button")).not.toBeInTheDocument();
       expect(document.getElementById("delete-component-button")).not.toBeInTheDocument();
     });
@@ -314,6 +315,38 @@ describe("ComponentDetailPageIntegration", () => {
   
     await waitFor(() => {
       expect(screen.queryByText("Intel Core i5-12400F")).not.toBeInTheDocument();
+    });
+
+  });
+
+  it("adds a component to the cart from the detail page", async () => {
+    const user = userEvent.setup();
+    const RouterStub = createRoutesStub([
+      { path: "/login", Component: Login },
+      { path: "/", Component: () => <Navigate to="/components/1" replace /> },
+      { path: "/components/:id", Component: ComponentDetail, loader: clientLoader },
+      { path: "/cart", Component: Cart, loader: cartClientLoader },
+    ]);
+
+    render(<RouterStub initialEntries={["/login"]} />);
+
+    await user.type(screen.getByLabelText("Correo electrónico:"), "user@example.com");
+    await user.type(screen.getByLabelText("Contraseña:"), "userpass");
+    await user.click(screen.getByRole("button", { name: /Iniciar sesión/i }));
+
+    await waitFor(() => {
+      expect(document.getElementById("add-to-cart-button")).toBeInTheDocument();
+    });
+    await user.click(document.getElementById("add-to-cart-button")!);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Ya ha añadido este producto al carro de compra/)).toBeInTheDocument();
+    });
+
+    render(<RouterStub initialEntries={["/cart"]} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("AMD Ryzen 7 7800X3D")).toBeInTheDocument();
     });
 
   });

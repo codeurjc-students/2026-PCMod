@@ -19,6 +19,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -86,6 +87,10 @@ public class CartIntegrationTests {
             "Frecuencia base 4.2 GHz y turbo hasta 5.0 GHz",
         ComponentType.CPU, "AMD", BigDecimal.valueOf(350.00), 5));
 
+    Component component2 = componentsRepository.save(new Component("Intel i5 12400F",
+        "Buen procesador para gaming y tareas de productividad" ,
+        ComponentType.CPU, "Intel", BigDecimal.valueOf(150.00), 2));
+
     SecurityContextHolder.clearContext();
     User user = usersRepository.save(new User("user1", "test", "userTest1", "c/testaddress", "testuser1@example.com",
         passwordEncoder.encode("pass"), "REGISTERED_USER"));
@@ -111,7 +116,7 @@ public class CartIntegrationTests {
             org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
                 .password("").authorities("ROLE_REGISTERED_USER").build(),
             null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
-    Cart cart =assertDoesNotThrow(() -> cartService.getCart(SecurityContextHolder.getContext().getAuthentication()));
+    Cart cart = assertDoesNotThrow(() -> cartService.getCart(SecurityContextHolder.getContext().getAuthentication()));
     assertEquals(1, cart.getItems().size());
   }
 
@@ -127,4 +132,83 @@ public class CartIntegrationTests {
     assertEquals(0, cart.getItems().size());
   }
   
+  @Test 
+  void testClearCartAsNoLoggedIn() {
+    assertThrows(NullPointerException.class, () -> cartService.clearCart(null));
+  }
+
+  @Test 
+  void testClearCartAsLoggedIn() {
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+    assertDoesNotThrow(() -> cartService.clearCart(SecurityContextHolder.getContext().getAuthentication()));
+    Cart cart = assertDoesNotThrow(() -> cartService.clearCart(SecurityContextHolder.getContext().getAuthentication()));
+    assertEquals(0, cart.getItems().size());
+  }
+
+  @Test 
+  void testAddProductAsNoLoggedIn() {
+    assertThrows(NullPointerException.class, () -> cartService.addProduct(1L, 1, null));
+  }
+
+  @Test 
+  void testAddProductAsLoggedIn() {
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    Component component = componentsRepository.findAll().get(1);
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+    Cart cart = assertDoesNotThrow(() -> cartService.addProduct(component.getId(), 1, SecurityContextHolder.getContext().getAuthentication()));
+    assertEquals(2, cart.getItems().size());
+      
+  }
+
+  @Test 
+  void testAddInexistentProduct() {
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+    assertThrows(ResponseStatusException.class, () -> cartService.addProduct(99L, 1, SecurityContextHolder.getContext().getAuthentication()));
+      
+  }
+
+  @Test 
+  void testDeleteProductAsNoLoggedIn() {
+    assertThrows(NullPointerException.class, () -> cartService.deleteProduct(1L, null));
+  }
+
+  @Test 
+  void testDeleteProductAsLoggedIn() {
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    Component component = componentsRepository.findAll().get(0);
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+    Cart cart = assertDoesNotThrow(() -> cartService.deleteProduct(component.getId(), SecurityContextHolder.getContext().getAuthentication()));
+    assertEquals(0, cart.getItems().size());
+      
+  }
+
+  @Test 
+  void testDeleteInexistentProduct() {
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+    assertThrows(ResponseStatusException.class, () -> cartService.deleteProduct(99L, SecurityContextHolder.getContext().getAuthentication()));
+      
+  }
 }

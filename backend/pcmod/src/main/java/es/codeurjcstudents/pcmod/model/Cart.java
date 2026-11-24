@@ -29,17 +29,20 @@ public class Cart {
     public Cart() {}
 
     public Cart(User user) {
-        this.user = user;
+      this.user = user;
     }
 
     public void addItem(CartItem item) {
-        items.add(item);
-        item.setCart(this);
+      items.add(item);
+      item.setCart(this);
     }
 
-    public void removeItem(CartItem item) {
-        items.remove(item);
-        item.setCart(null);
+    public void removeItem(Long componentId) {
+      items.removeIf(item -> item.getComponent().getId().equals(componentId));
+    }
+
+    public void clear() {
+      items.clear();
     }
 
     public Long getId() { 

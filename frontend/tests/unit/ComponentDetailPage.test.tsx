@@ -9,6 +9,8 @@ import { reqIsLogged, getPublicUser } from "~/services/users-service";
 import { useUserStore } from "~/stores/user-store";
 import userEvent from "@testing-library/user-event";
 import Components from "~/routes/components";
+import { addToCart, getCart } from "~/services/cart-service";
+import Cart, { clientLoader as cartClientLoader } from "~/routes/cart";
 
 vi.mock("~/services/components-service", () => ({
   getComponent: vi.fn(),
@@ -21,6 +23,11 @@ vi.mock("~/services/reviews-service", () => ({
   deleteReview: vi.fn(),
   updateReview: vi.fn(),
   hasUserReviewed: vi.fn(),
+}));
+
+vi.mock("~/services/cart-service", () => ({
+  addToCart: vi.fn(),
+  getCart: vi.fn()
 }));
 
 const userPublic1 = {
@@ -286,6 +293,8 @@ describe("ComponentDetailPage", () => {
   it("renders no stock warning when stock is 0", async () => {
       
     vi.mocked(getComponent).mockResolvedValue(component3);
+    vi.mocked(reqIsLogged).mockResolvedValue(userAccount);
+    useUserStore.setState({ user: userAccount })
 
     const RouterStub = createRoutesStub([
       { path: "/components/:id", Component: ComponentDetail, loader: () => ({ component: component3, reviews: { items: [], hasNext: false } }) },
@@ -295,12 +304,12 @@ describe("ComponentDetailPage", () => {
 
     await waitFor(() => {
       expect(screen.getByText("¡No hay stock!")).toBeInTheDocument();
-      expect(document.getElementById("add-to-cart-button")).toBeDisabled();
+      expect(screen.getByRole("button", { name: /Sin stock/i })).toBeInTheDocument();
     });
 
   });
 
-  it("shows only the component add to cart button for non-registered users", async () => {
+  it("does not show any action buttons for non-registered users", async () => {
     
     const RouterStub = createRoutesStub([
       { path: "/components/:id", Component: ComponentDetail, loader: () => ({ component: component1, reviews: { items: [], hasNext: false } }) },
@@ -309,7 +318,7 @@ describe("ComponentDetailPage", () => {
     render(<RouterStub initialEntries={["/components/1"]} />);
 
     await waitFor(() => {
-      expect(document.getElementById("add-to-cart-button")).toBeInTheDocument();
+      expect(document.getElementById("add-to-cart-button")).not.toBeInTheDocument();
       expect(document.getElementById("edit-component-button")).not.toBeInTheDocument();
       expect(document.getElementById("delete-component-button")).not.toBeInTheDocument();
     });
@@ -466,6 +475,45 @@ describe("ComponentDetailPage", () => {
     await waitFor(() => {
       expect(screen.queryByText("¿Está seguro de que desea borrar este componente?")).not.toBeInTheDocument();
       expect(deleteComponent).not.toHaveBeenCalled();
+    });
+  });
+
+  it("adds a component to the cart from the detail page", async () => {
+    const user = userEvent.setup();
+    const userWithEmptyCart = {
+      ...userAccount,
+      cart: { id: 1, items: [] },
+      orders: [],
+    };
+
+    const userWithProductInCart = {
+      ...userWithEmptyCart,
+      cart: { id: 1, items: [{ id: 2, component: component1, quantity: 1 }] },
+    };
+
+    vi.mocked(addToCart).mockResolvedValue();
+    vi.mocked(reqIsLogged).mockResolvedValue(userWithProductInCart);
+    vi.mocked(getCart).mockResolvedValue({ id: 1, items: [{ id: 2, component: component1, quantity: 1 }] });
+    useUserStore.setState({ user: userWithEmptyCart });
+
+    const RouterStub = createRoutesStub([
+      { path: "/components/:id", Component: ComponentDetail, loader: () => ({ component: component1, reviews: { items: [], hasNext: false }, hasReviewed: false }) },
+      { path: "/cart", Component: Cart, loader: cartClientLoader },
+    ]);
+
+    render(<RouterStub initialEntries={["/components/1"]} />);
+
+    await user.click(await screen.findByRole("button", { name: /Añadir al carrito/i }));
+
+    await waitFor(() => {
+      expect(addToCart).toHaveBeenCalledWith(component1.id, 1);
+      expect(screen.getByRole("button", { name: /Ya ha añadido este producto al carro de compra/i })).toBeDisabled();
+    });
+
+    render("/cart");
+
+    await waitFor(() => {
+      expect(screen.getByText(component1.name)).toBeInTheDocument();
     });
   });
 

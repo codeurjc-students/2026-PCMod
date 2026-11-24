@@ -1,8 +1,20 @@
-import { Dash, Plus } from "react-bootstrap-icons";
-import { Link } from "react-router";
+import { Button } from "react-bootstrap";
+import { Dash, Plus, Trash } from "react-bootstrap-icons";
+import { Link, useRevalidator } from "react-router";
 import type CartItemDTO from "~/dtos/CartItemDTO";
+import { removeFromCart } from "~/services/cart-service";
+import { useUserStore } from "~/stores/user-store";
 
 export default function CartItemCard({ cartItem }: Readonly<{ cartItem: CartItemDTO }>) {
+
+  const revalidator = useRevalidator();
+  let { refreshLoggedUser } = useUserStore();
+
+  async function removeProductFromCart() {
+    await removeFromCart(cartItem.component.id);
+    await revalidator.revalidate();
+    await refreshLoggedUser();
+  }
 
   return (
     <div className="cartItem-card">
@@ -25,6 +37,9 @@ export default function CartItemCard({ cartItem }: Readonly<{ cartItem: CartItem
       <div className="cartItem-price">
         <h3 id={`cartItem-price-${cartItem.id}`} className="cartItem-price-text">{(cartItem.component.price * cartItem.quantity).toFixed(2)} €</h3>
       </div>
+      <Button className="pcmod-danger-button" id={`delete-from-cart-button-${cartItem.id}`} onClick={() => removeProductFromCart()}>
+        <Trash />
+      </Button>
     </div>
   );
 }

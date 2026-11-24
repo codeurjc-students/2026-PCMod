@@ -445,6 +445,14 @@ body {
   font-weight: 700;
 }
 
+.cart-total {
+  margin: 0 0 1.25rem;
+  color: var(--color-brand-dark);
+  font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+  font-weight: 700;
+  text-align: right;
+}
+
 .cart-back-button {
   display: inline-flex;
   align-items: center;
@@ -471,7 +479,7 @@ body {
 
 .cartItem-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(110px, auto);
+  grid-template-columns: minmax(0, 1fr) auto minmax(110px, auto) auto;
   align-items: center;
   gap: 1rem;
   padding: 1.25rem;
@@ -563,6 +571,39 @@ body {
   justify-self: end;
   color: var(--color-brand-dark);
   text-align: right;
+}
+
+.cartItem-card > .pcmod-danger-button {
+  grid-column: 4;
+  grid-row: 1 / span 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 8px;
+}
+
+.cartItem-card > .pcmod-danger-button svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+#clear-cart-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.7rem 1rem;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+#clear-cart-button svg {
+  flex: 0 0 auto;
 }
 
 .cartItem-unit-price {
@@ -829,8 +870,14 @@ body {
   }
 
   .cartItem-price {
-    grid-column: 3;
-    grid-row: 1 / span 3;
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: end;
+  }
+
+  .cartItem-card > .pcmod-danger-button {
+    grid-column: 2;
+    grid-row: 1;
     justify-self: end;
   }
 
@@ -864,7 +911,8 @@ body {
 
   .cartItem-information,
   .quatity-selector,
-  .cartItem-price {
+  .cartItem-price,
+  .cartItem-card > .pcmod-danger-button {
     grid-column: 1;
     grid-row: auto;
   }
@@ -872,6 +920,20 @@ body {
   .cartItem-price {
     justify-self: start;
     text-align: left;
+  }
+
+  .cartItem-card > .pcmod-danger-button {
+    justify-self: start;
+  }
+
+  .cart-total {
+    text-align: left;
+  }
+
+  #clear-cart-button,
+  .go-to-payment-button {
+    justify-self: stretch;
+    width: 100%;
   }
 }
 

@@ -23,3 +23,57 @@ export async function getCart(): Promise<CartDTO> {
 
   return await res.json();
 }
+
+export async function addToCart(componentId: number, quantity: number): Promise<void> {
+
+  const baseUrl = getBaseUrl();
+
+  const url = new URL(`${API_URL}/items/${componentId}`, baseUrl);
+
+  const res = await fetch(url.toString(), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(quantity),
+  });
+
+  if (!res.ok) {
+    throw new Error("Hubo un error al añadir el producto al carrito.");
+  }
+
+  return await res.json();
+}
+
+export async function removeFromCart(componentId: number): Promise<void> {
+
+  const baseUrl = getBaseUrl();
+
+  const url = new URL(`${API_URL}/items/${componentId}`, baseUrl);
+
+  const res = await fetch(url.toString(), {
+    method: "DELETE",
+  });
+
+  if (!res.ok) {
+    throw new Error("Hubo un error al eliminar el producto del carrito.");
+  }
+
+  return await res.json();
+}
+
+
+export async function clearCart(): Promise<void> {
+
+  const baseUrl = getBaseUrl();
+
+  const url = new URL(`${API_URL}/`, baseUrl);
+
+  const res = await fetch(url.toString(), {
+    method: "DELETE",
+  });
+
+  if (!res.ok) {
+    throw new Error("Hubo un error al eliminar los productos del carrito.");
+  }
+
+  return await res.json();
+}

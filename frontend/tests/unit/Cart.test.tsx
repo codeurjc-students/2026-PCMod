@@ -4,7 +4,9 @@ import "@testing-library/jest-dom";
 import { createRoutesStub } from "react-router";
 import { useUserStore } from "~/stores/user-store";
 import Cart, { clientLoader } from "~/routes/cart";
-import { getCart } from "~/services/cart-service";
+import { clearCart, getCart, removeFromCart } from "~/services/cart-service";
+import userEvent from "@testing-library/user-event";
+import { reqIsLogged } from "~/services/users-service";
 
 const component1 = {
   id: 1,
@@ -48,12 +50,19 @@ const userWithCartProductsAccount = {
 
 vi.mock("~/services/cart-service", () => ({
   getCart: vi.fn(),
+  clearCart: vi.fn(),
+  removeFromCart: vi.fn(),
+}));
+
+vi.mock("~/services/users-service", () => ({
+  reqIsLogged: vi.fn()
 }));
 
 describe("Cart", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    useUserStore.setState({ user: null });
   });
 
   it("renders the cart page without products", async () => {
@@ -84,14 +93,66 @@ describe("Cart", () => {
 
     await waitFor(() => {
       expect(screen.getByText("Resumen del carro de compra:")).toBeInTheDocument();
+      expect(screen.getByText("Total: 121.99 €")).toBeInTheDocument();
       expect(screen.getByText("Seagate BarraCuda 3.5")).toBeInTheDocument();
       expect(screen.getByText("Seagate | STORAGE")).toBeInTheDocument();
       expect(screen.getByText("Precio unitario: 121.99 €/unidad")).toBeInTheDocument();
       expect(screen.getByText("121.99 €")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Finalizar compra/i })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Vaciar carro de compra/i })).toBeInTheDocument();
       expect(screen.queryByText("No ha añadido productos al carro de compra todavía.")).not.toBeInTheDocument();
     });
 
+  });
+
+  it("clears the cart", async () => {
+    const user = userEvent.setup();
+    const RouterStub = createRoutesStub([
+      { path: "/cart", Component: Cart, loader: clientLoader },
+    ]);
+
+    vi.mocked(getCart)
+      .mockResolvedValueOnce({ id: 1, items: [{ id: 2, component: component1, quantity: 1 }] })
+      .mockResolvedValueOnce({ id: 1, items: [] });
+    vi.mocked(clearCart).mockResolvedValue();
+    vi.mocked(reqIsLogged).mockResolvedValue(userWithCartProductsAccount);
+    useUserStore.setState({ user: userWithCartProductsAccount });
+
+    render(<RouterStub initialEntries={["/cart"]} />);
+
+    await user.click(await screen.findByRole("button", { name: /Vaciar carro de compra/i }));
+
+    await waitFor(() => {
+      expect(clearCart).toHaveBeenCalledOnce();
+      expect(screen.getByText("No ha añadido productos al carro de compra todavía.")).toBeInTheDocument();
+    });
+  });
+
+  it("removes a product from the cart", async () => {
+    const user = userEvent.setup();
+    const RouterStub = createRoutesStub([
+      { path: "/cart", Component: Cart, loader: clientLoader },
+    ]);
+
+    vi.mocked(getCart)
+      .mockResolvedValueOnce({ id: 1, items: [{ id: 2, component: component1, quantity: 1 }] })
+      .mockResolvedValueOnce({ id: 1, items: [] });
+    vi.mocked(removeFromCart).mockResolvedValue();
+    vi.mocked(reqIsLogged).mockResolvedValue(userWithCartProductsAccount);
+    useUserStore.setState({ user: userWithCartProductsAccount });
+
+    render(<RouterStub initialEntries={["/cart"]} />);
+
+    await screen.findByText(component1.name);
+    const removeButton = await waitFor(() =>
+      document.getElementById("delete-from-cart-button-2")
+    );
+    await user.click(removeButton!);
+    
+    await waitFor(() => {
+      expect(removeFromCart).toHaveBeenCalledWith(component1.id);
+      expect(screen.getByText("No ha añadido productos al carro de compra todavía.")).toBeInTheDocument();
+    });
   });
 
 });

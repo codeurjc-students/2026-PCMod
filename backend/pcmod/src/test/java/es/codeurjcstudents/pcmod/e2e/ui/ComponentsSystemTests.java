@@ -216,12 +216,14 @@ public class ComponentsSystemTests {
   @Test
   public void componentDetailRenderNoStockTest() {
 
+    login("user@example.com", "userpass");
+
     driver.get("http://localhost:5173/components/4");
         
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("component-stock")));
     String componentStockMessage = driver.findElement(By.id("component-stock")).getText();
     assertThat(componentStockMessage).isEqualTo("¡No hay stock!");
-    assertThat(driver.findElement(By.id("add-to-cart-button")).isEnabled()).isFalse();
+    assertThat(driver.findElement(By.id("add-to-cart-button")).getText()).isEqualTo("Sin stock");
 
   }
 
@@ -230,9 +232,7 @@ public class ComponentsSystemTests {
 
     driver.get("http://localhost:5173/components/1");
 
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("add-to-cart-button")));
-
-    assertThat(driver.findElements(By.id("add-to-cart-button"))).isNotEmpty();
+    assertThat(driver.findElements(By.id("add-to-cart-button"))).isEmpty();
     assertThat(driver.findElements(By.id("edit-component-button"))).isEmpty();
     assertThat(driver.findElements(By.id("delete-component-button"))).isEmpty();
 

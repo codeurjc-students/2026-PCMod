@@ -1,4 +1,4 @@
-import type CartItemDTO from "./CartItemDTO";
+import type CartDTO from "./CartDTO";
 import type ImageDTO from "./ImageDTO";
 import type OrderDTO from "./OrderDTO";
 
@@ -12,6 +12,6 @@ export default interface UserDTO {
   password: string;
   image: ImageDTO;
   roles: Array<string>;
-  cart: Array<CartItemDTO>;
+  cart: CartDTO;
   orders: Array<OrderDTO>;
 }

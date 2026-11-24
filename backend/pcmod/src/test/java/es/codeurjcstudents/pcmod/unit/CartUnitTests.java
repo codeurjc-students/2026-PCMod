@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 
+import java.math.BigDecimal;
 import java.security.Principal;
 import java.util.Optional;
 
@@ -18,9 +19,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
 import es.codeurjcstudents.pcmod.dto.CartMapper;
+import es.codeurjcstudents.pcmod.enums.ComponentType;
 import es.codeurjcstudents.pcmod.model.Cart;
+import es.codeurjcstudents.pcmod.model.Component;
 import es.codeurjcstudents.pcmod.model.User;
 import es.codeurjcstudents.pcmod.repository.CartRepository;
+import es.codeurjcstudents.pcmod.repository.ComponentsRepository;
 import es.codeurjcstudents.pcmod.repository.UsersRepository;
 import es.codeurjcstudents.pcmod.service.CartService;
 
@@ -34,7 +38,8 @@ public class CartUnitTests {
     CartRepository cartRepository = mock(CartRepository.class);
     CartMapper cartMapper = mock(CartMapper.class);
     UsersRepository usersRepository = mock(UsersRepository.class);
-    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository);
+    ComponentsRepository componentsRespository = mock(ComponentsRepository.class);
+    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository, componentsRespository);
 
     assertThrows(NullPointerException.class, () -> cartService.getCart(null));
     verify(cartRepository, never()).findByUser(any());
@@ -45,8 +50,9 @@ public class CartUnitTests {
     CartRepository cartRepository = mock(CartRepository.class);
     CartMapper cartMapper = mock(CartMapper.class);
     UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRespository = mock(ComponentsRepository.class);
     Principal principal = mock(Principal.class);
-    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository);
+    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository, componentsRespository);
 
     when(principal.getName()).thenReturn("1");
     when(usersRepository.findById(1L)).thenReturn(Optional.empty());
@@ -60,8 +66,9 @@ public class CartUnitTests {
     CartRepository cartRepository = mock(CartRepository.class);
     CartMapper cartMapper = mock(CartMapper.class);
     UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRespository = mock(ComponentsRepository.class);
     Principal principal = mock(Principal.class);
-    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository);
+    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository, componentsRespository);
 
    User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
         passwordEncoder.encode("pass"), "REGISTERED_USER");
@@ -81,8 +88,9 @@ public class CartUnitTests {
     CartRepository cartRepository = mock(CartRepository.class);
     CartMapper cartMapper = mock(CartMapper.class);
     UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRespository = mock(ComponentsRepository.class);
     Principal principal = mock(Principal.class);
-    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository);
+    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository, componentsRespository);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
         passwordEncoder.encode("pass"), "REGISTERED_USER");
@@ -98,5 +106,165 @@ public class CartUnitTests {
     verify(cartRepository, never()).save(any());
     assertEquals(userCart, cart);
   }
-  
+
+  @Test 
+  public void testCartClearAsNoLoggedIn() {
+    CartRepository cartRepository = mock(CartRepository.class);
+    CartMapper cartMapper = mock(CartMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRespository = mock(ComponentsRepository.class);
+    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository, componentsRespository);
+
+    assertThrows(NullPointerException.class, () -> cartService.clearCart(null));
+    verify(cartRepository, never()).findByUser(any());
+  }
+
+  @Test 
+  public void testCartClearAsLoggedIn() {
+    CartRepository cartRepository = mock(CartRepository.class);
+    CartMapper cartMapper = mock(CartMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRespository = mock(ComponentsRepository.class);
+    Principal principal = mock(Principal.class);
+    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository, componentsRespository);
+
+    User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
+        passwordEncoder.encode("pass"), "REGISTERED_USER");
+    Cart userCart = new Cart(user);
+
+    when(principal.getName()).thenReturn("1");
+    when(usersRepository.findById(1L)).thenReturn(Optional.of(user));
+    when(cartRepository.findByUser(any())).thenReturn(Optional.of(userCart));
+    when(cartRepository.save(any())).thenReturn(userCart);
+
+    Cart cart = cartService.clearCart(principal);
+
+    verify(cartRepository).findByUser(any());
+    verify(cartRepository).save(any());
+    assertEquals(0, cart.getItems().size());
+  }
+
+  @Test 
+  public void testAddProductAsNoLoggedIn() {
+    CartRepository cartRepository = mock(CartRepository.class);
+    CartMapper cartMapper = mock(CartMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRespository = mock(ComponentsRepository.class);
+    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository, componentsRespository);
+
+    assertThrows(NullPointerException.class, () -> cartService.addProduct(1L, 1, null));
+    verify(cartRepository, never()).findByUser(any());
+  }
+
+  @Test 
+  public void testAddProductAsLoggedIn() {
+    CartRepository cartRepository = mock(CartRepository.class);
+    CartMapper cartMapper = mock(CartMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRespository = mock(ComponentsRepository.class);
+    Principal principal = mock(Principal.class);
+    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository, componentsRespository);
+
+    User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
+        passwordEncoder.encode("pass"), "REGISTERED_USER");
+    Cart userCart = new Cart(user);
+    Component component = new Component("sample_name", "sample_description", ComponentType.CPU, "sample_brand", BigDecimal.valueOf(100.0), 10);
+
+    when(principal.getName()).thenReturn("1");
+    when(usersRepository.findById(1L)).thenReturn(Optional.of(user));
+    when(cartRepository.findByUser(any())).thenReturn(Optional.of(userCart));
+    when(cartRepository.save(any())).thenReturn(userCart);
+    when(componentsRespository.findById(1L)).thenReturn(Optional.of(component));
+    
+    Cart cart = cartService.addProduct(1L, 1, principal);
+
+    verify(cartRepository).findByUser(any());
+    verify(cartRepository).save(any());
+    assertEquals(1, cart.getItems().size());
+
+  }
+
+  @Test 
+  public void testAddInexistentProduct() {
+    CartRepository cartRepository = mock(CartRepository.class);
+    CartMapper cartMapper = mock(CartMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRespository = mock(ComponentsRepository.class);
+    Principal principal = mock(Principal.class);
+    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository, componentsRespository);
+
+    User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
+        passwordEncoder.encode("pass"), "REGISTERED_USER");
+
+    when(principal.getName()).thenReturn("1");
+    when(usersRepository.findById(1L)).thenReturn(Optional.of(user));
+    when(cartRepository.findByUser(any())).thenReturn(Optional.of(new Cart(user)));
+    when(componentsRespository.findById(1L)).thenReturn(Optional.empty());
+
+    assertThrows(ResponseStatusException.class, () -> cartService.addProduct(1L, 1, principal));
+    verify(cartRepository).findByUser(any());
+    verify(cartRepository, never()).save(any());
+  }
+
+  @Test 
+  public void testDeleteProductAsNoLoggedIn() {
+    CartRepository cartRepository = mock(CartRepository.class);
+    CartMapper cartMapper = mock(CartMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRespository = mock(ComponentsRepository.class);
+    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository, componentsRespository);
+
+    assertThrows(NullPointerException.class, () -> cartService.deleteProduct(1L, null));
+    verify(cartRepository, never()).findByUser(any());
+  }
+
+  @Test 
+  public void testDeleteProductAsLoggedIn() {
+    CartRepository cartRepository = mock(CartRepository.class);
+    CartMapper cartMapper = mock(CartMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRespository = mock(ComponentsRepository.class);
+    Principal principal = mock(Principal.class);
+    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository, componentsRespository);
+
+    User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
+        passwordEncoder.encode("pass"), "REGISTERED_USER");
+    Cart userCart = new Cart(user);
+    Component component = new Component("sample_name", "sample_description", ComponentType.CPU, "sample_brand", BigDecimal.valueOf(100.0), 10);
+
+    when(principal.getName()).thenReturn("1");
+    when(usersRepository.findById(1L)).thenReturn(Optional.of(user));
+    when(cartRepository.findByUser(any())).thenReturn(Optional.of(userCart));
+    when(cartRepository.save(any())).thenReturn(userCart);
+    when(componentsRespository.findById(1L)).thenReturn(Optional.of(component));
+    
+    Cart cart = cartService.deleteProduct(1L, principal);
+
+    verify(cartRepository).findByUser(any());
+    verify(cartRepository).save(any());
+    assertEquals(0, cart.getItems().size());
+
+  }
+
+  @Test 
+  public void testDeleteInexistentProduct() {
+    CartRepository cartRepository = mock(CartRepository.class);
+    CartMapper cartMapper = mock(CartMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRespository = mock(ComponentsRepository.class);
+    Principal principal = mock(Principal.class);
+    CartService cartService = new CartService(cartRepository, cartMapper, usersRepository, componentsRespository);
+
+    User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
+        passwordEncoder.encode("pass"), "REGISTERED_USER");
+
+    when(principal.getName()).thenReturn("1");
+    when(usersRepository.findById(1L)).thenReturn(Optional.of(user));
+    when(cartRepository.findByUser(any())).thenReturn(Optional.of(new Cart(user)));
+    when(componentsRespository.findById(1L)).thenReturn(Optional.empty());
+
+    assertThrows(ResponseStatusException.class, () -> cartService.deleteProduct(1L, principal));
+    verify(cartRepository).findByUser(any());
+    verify(cartRepository, never()).save(any());
+  }
 }

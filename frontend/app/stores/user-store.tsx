@@ -7,6 +7,7 @@ interface UserState {
   user: UserDTO | null;
   loginError: string | null;
   loadLoggedUser: () => Promise<void>;
+  refreshLoggedUser: () => Promise<void>;
   loginUser: (username: string, password: string) => Promise<void>;
   logoutUser: () => Promise<void>;
 }
@@ -36,6 +37,20 @@ export const useUserStore = create<UserState>((set, get) => ({
       set({ loginError: "Error al cargar el usuario" });
     }
 
+  },
+
+  refreshLoggedUser: async () => {
+    try {
+
+      const user = await reqIsLogged();
+      set({ user });
+
+    } catch (error) {
+
+      console.log(error);
+      set({ loginError: "Error al actualizar el usuario" });
+      
+    }
   },
 
   loginUser: async (username: string, password: string) => {
