@@ -182,6 +182,32 @@ public class CartIntegrationTests {
   }
 
   @Test 
+  void testAddProductWithInvalidQuantity() {
+    Component component = componentsRepository.findAll().get(1);
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+    assertThrows(ResponseStatusException.class, () -> cartService.addProduct(component.getId(), -5, SecurityContextHolder.getContext().getAuthentication()));
+      
+  }
+
+  @Test
+  void testAddProductThatIsAlreadyInCart() {
+    Component component = componentsRepository.findAll().get(0);
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+    assertThrows(ResponseStatusException.class, () -> cartService.addProduct(component.getId(), 5, SecurityContextHolder.getContext().getAuthentication()));
+      
+  }
+
+  @Test 
   void testDeleteProductAsNoLoggedIn() {
     assertThrows(NullPointerException.class, () -> cartService.deleteProduct(1L, null));
   }
@@ -209,6 +235,59 @@ public class CartIntegrationTests {
                 .password("").authorities("ROLE_REGISTERED_USER").build(),
             null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
     assertThrows(ResponseStatusException.class, () -> cartService.deleteProduct(99L, SecurityContextHolder.getContext().getAuthentication()));
+      
+  }
+
+  @Test 
+  void testUpdateProductAsNoLoggedIn() {
+    assertThrows(NullPointerException.class, () -> cartService.updateCart(new CartItem(), null  ));
+  }
+
+  @Test 
+  void testUpdateProductAsLoggedIn() {
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+    Cart cart = cartService.getCart(SecurityContextHolder.getContext().getAuthentication());
+    CartItem cartItem = cart.getItems().get(0);
+    cartItem.setQuantity(10);
+    Cart returnedCart = assertDoesNotThrow(() -> cartService.updateCart(cartItem, SecurityContextHolder.getContext().getAuthentication()));
+    assertEquals(1, returnedCart.getItems().size());
+    assertEquals(10, returnedCart.getItems().get(0).getQuantity());
+      
+  }
+
+  @Test 
+  void testUpdateBadComponentProduct() {
+    Component component = componentsRepository.findAll().get(1); 
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+    Cart cart = cartService.getCart(SecurityContextHolder.getContext().getAuthentication());
+    CartItem cartItem = cart.getItems().get(0);
+    cartItem.setComponent(component);
+    assertThrows(ResponseStatusException.class, () -> cartService.updateCart(cartItem, SecurityContextHolder.getContext().getAuthentication()));
+      
+  }
+
+  @Test 
+  void testUpdateBadQuantityProduct() {
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+    Cart cart = cartService.getCart(SecurityContextHolder.getContext().getAuthentication());
+    CartItem cartItem = cart.getItems().get(0);
+    cartItem.setQuantity(-1);
+    assertThrows(ResponseStatusException.class, () -> cartService.updateCart(cartItem, SecurityContextHolder.getContext().getAuthentication()));
       
   }
 }

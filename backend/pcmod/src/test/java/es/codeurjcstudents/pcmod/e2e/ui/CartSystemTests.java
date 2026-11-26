@@ -52,27 +52,21 @@ public class CartSystemTests {
     login("user@example.com", "userpass");
     driver.get("http://localhost:5173/cart");
 
+    wait.until(ExpectedConditions.or(
+        ExpectedConditions.presenceOfElementLocated(By.id("clear-cart-button")),
+        ExpectedConditions.presenceOfElementLocated(By.id("empty-cart"))
+    ));
+
     if (!driver.findElements(By.id("clear-cart-button")).isEmpty()) {
       scrollToAndClick(By.id("clear-cart-button"));
       wait.until(ExpectedConditions.presenceOfElementLocated(By.id("empty-cart")));
     }
 
-    driver.manage().deleteAllCookies();
-    login("user@example.com", "userpass");
-
     for (Long componentId : new Long[] { 10L, 11L }) {
       driver.get("http://localhost:5173/components/" + componentId);
-      WebElement addToCartButton = wait.until(
-          ExpectedConditions.presenceOfElementLocated(By.id("add-to-cart-button")));
-
-      if (addToCartButton.isEnabled()) {
-        scrollToAndClick(By.id("add-to-cart-button"));
-        wait.until(ExpectedConditions.textToBe(By.id("add-to-cart-button"),
-            "Ya ha añadido este producto al carro de compra"));
-      } else {
-        assertThat(addToCartButton.getText())
-            .isEqualTo("Ya ha añadido este producto al carro de compra");
-      }
+      wait.until(ExpectedConditions.elementToBeClickable(By.id("add-to-cart-button")));
+      scrollToAndClick(By.id("add-to-cart-button"));
+      wait.until(ExpectedConditions.textToBe(By.id("add-to-cart-button"), "Ya ha añadido este producto al carro de compra"));
     }
   }
 
@@ -84,8 +78,7 @@ public class CartSystemTests {
         .scrollToElement(element)
         .perform();
 
-    wait.until(ExpectedConditions.elementToBeClickable(element)).click();
-
+    wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
   }
 
   private void login(String email, String pass) {
@@ -100,7 +93,20 @@ public class CartSystemTests {
     scrollToAndClick(By.name("login-button"));
 
     wait.until(ExpectedConditions.urlToBe("http://localhost:5173/"));
+  }
 
+  private Long getCartItemId(String componentName) {
+
+    WebElement element = wait.until(
+        ExpectedConditions.presenceOfElementLocated(
+            By.xpath("//h3[starts-with(@id,'cartItem-name-') and normalize-space(.)='"
+                + componentName + "']")
+        )
+    );
+
+    String elementId = element.getAttribute("id");
+
+    return Long.parseLong(elementId.replace("cartItem-name-", ""));
   }
 
   @Test
@@ -114,17 +120,19 @@ public class CartSystemTests {
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cart-total")));
     String cartTotal = driver.findElement(By.id("cart-total")).getText();
     assertThat(cartTotal).isEqualTo("Total: 390.99 €");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-name-3")));
-    String cartItemName = driver.findElement(By.id("cartItem-name-3")).getText();
+
+    Long cartItemId = getCartItemId("Seagate BarraCuda 3.5");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-name-" + cartItemId)));
+    String cartItemName = driver.findElement(By.id("cartItem-name-" + cartItemId)).getText();
     assertThat(cartItemName).isEqualTo("Seagate BarraCuda 3.5");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-brand-type-3")));
-    String cartItemBrandType = driver.findElement(By.id("cartItem-brand-type-3")).getText();
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-brand-type-" + cartItemId)));
+    String cartItemBrandType = driver.findElement(By.id("cartItem-brand-type-" + cartItemId)).getText();
     assertThat(cartItemBrandType).isEqualTo("Seagate | STORAGE");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-unit-price-3")));
-    String cartItemUnitPrice = driver.findElement(By.id("cartItem-unit-price-3")).getText();
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-unit-price-" + cartItemId)));
+    String cartItemUnitPrice = driver.findElement(By.id("cartItem-unit-price-" + cartItemId)).getText();
     assertThat(cartItemUnitPrice).isEqualTo("Precio unitario: 121.99 €/unidad");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-price-3")));
-    String cartItemPrice = driver.findElement(By.id("cartItem-price-3")).getText();
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-price-" + cartItemId)));
+    String cartItemPrice = driver.findElement(By.id("cartItem-price-" + cartItemId)).getText();
     assertThat(cartItemPrice).isEqualTo("121.99 €");
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("go-to-payment-button")));
     String finalButtonText = driver.findElement(By.id("go-to-payment-button")).getText();
@@ -146,6 +154,7 @@ public class CartSystemTests {
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("empty-cart")));
     String emptyCart = driver.findElement(By.id("empty-cart")).getText();
     assertThat(emptyCart).isEqualTo("No ha añadido productos al carro de compra todavía.");
+
     assertThat(driver.findElements(By.id("go-to-payment-button"))).isEmpty();
     assertThat(driver.findElements(By.id("clear-cart-button"))).isEmpty();
   }
@@ -155,6 +164,9 @@ public class CartSystemTests {
 
     driver.get("http://localhost:5173/components/1");
 
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("quantity-button-plus")));
+    scrollToAndClick(By.id("quantity-button-plus"));
+
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("add-to-cart-button")));
     scrollToAndClick(By.id("add-to-cart-button"));
 
@@ -162,10 +174,14 @@ public class CartSystemTests {
 
     driver.get("http://localhost:5173/cart");
 
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-name-5")));
+    Long cartItemId = getCartItemId("AMD Ryzen 7 7800X3D");
 
-    String cartItemName = driver.findElement(By.id("cartItem-name-5")).getText();
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-name-" + cartItemId)));
+    String cartItemName = driver.findElement(By.id("cartItem-name-" + cartItemId)).getText();
     assertThat(cartItemName).isEqualTo("AMD Ryzen 7 7800X3D");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-quantity-value-" + cartItemId)));
+    String cartItemQuantity = driver.findElement(By.id("cartItem-quantity-value-" + cartItemId)).getText();
+    assertThat(cartItemQuantity).isEqualTo("2");
   }
 
   @Test
@@ -173,10 +189,13 @@ public class CartSystemTests {
 
     driver.get("http://localhost:5173/cart");
 
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("delete-from-cart-button-3")));
-    scrollToAndClick(By.id("delete-from-cart-button-3"));
+    Long cartItemId = getCartItemId("Seagate BarraCuda 3.5");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("delete-from-cart-button-" + cartItemId)));
 
-    wait.until(ExpectedConditions.invisibilityOfElementLocated(By.id("cartItem-name-3")));
+    scrollToAndClick(By.id("delete-from-cart-button-" + cartItemId));
+
+    wait.until(ExpectedConditions.invisibilityOfElementLocated(By.id("cartItem-name-" + cartItemId)));
+
     assertThat(driver.getPageSource()).doesNotContain("Seagate BarraCuda 3.5");
   }
 
@@ -191,5 +210,38 @@ public class CartSystemTests {
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("empty-cart")));
     String emptyCart = driver.findElement(By.id("empty-cart")).getText();
     assertThat(emptyCart).isEqualTo("No ha añadido productos al carro de compra todavía.");
+  }
+
+  @Test
+  public void updateCartTest() {
+
+    driver.get("http://localhost:5173/components/1");
+
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("add-to-cart-button")));
+    scrollToAndClick(By.id("add-to-cart-button"));
+
+    wait.until(ExpectedConditions.textToBe(By.id("add-to-cart-button"), "Ya ha añadido este producto al carro de compra"));
+
+    driver.get("http://localhost:5173/cart");
+
+    Long cartItemId = getCartItemId("AMD Ryzen 7 7800X3D");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-name-" + cartItemId)));
+    String cartItemName = driver.findElement(By.id("cartItem-name-" + cartItemId)).getText();
+    assertThat(cartItemName).isEqualTo("AMD Ryzen 7 7800X3D");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-price-" + cartItemId)));
+    String cartItemPrice = driver.findElement(By.id("cartItem-price-" + cartItemId)).getText();
+    assertThat(cartItemPrice).isEqualTo("350.00 €");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-quantity-value-" + cartItemId)));
+    String cartItemQuantity = driver.findElement(By.id("cartItem-quantity-value-" + cartItemId)).getText();
+    assertThat(cartItemQuantity).isEqualTo("1");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("quantity-button-plus-" + cartItemId)));
+    scrollToAndClick(By.id("quantity-button-plus-" + cartItemId));
+    wait.until(ExpectedConditions.textToBe(By.id("cartItem-quantity-value-" + cartItemId), "2"));
+    String updatedCartItemQuantity = driver.findElement(By.id("cartItem-quantity-value-" + cartItemId)).getText();
+    assertThat(updatedCartItemQuantity).isEqualTo("2");
+    wait.until(ExpectedConditions.textToBe(By.id("cartItem-price-" + cartItemId), "700.00 €"));
+
+    String updatedCartItemPrice = driver.findElement(By.id("cartItem-price-" + cartItemId)).getText();
+    assertThat(updatedCartItemPrice).isEqualTo("700.00 €");
   }
 }

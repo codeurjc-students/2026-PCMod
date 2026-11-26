@@ -14,6 +14,17 @@ import { getPublicUser } from "~/services/users-service";
 import { useUserStore } from "~/stores/user-store";
 import Cart from "~/routes/cart";
 
+function getCartItemId (componentName: string) {
+  const element = screen.getByText(componentName);
+  const id = element.getAttribute("id");
+
+  if (!id) {
+    throw new Error(`No se encontró el ID del componente: ${componentName}`);
+  }
+
+  return id.replace("cartItem-name-", "");
+};
+
 describe("ComponentDetailPageIntegration", () => {
 
   beforeEach(() => {
@@ -169,6 +180,9 @@ describe("ComponentDetailPageIntegration", () => {
     render(<RouterProvider router={router} />);
 
     await waitFor(() => {
+      expect(document.getElementById("quantity-button-minus")).not.toBeInTheDocument();
+      expect(document.getElementById("cartItem-quantity-value")).not.toBeInTheDocument();
+      expect(document.getElementById("quantity-button-plus")).not.toBeInTheDocument();
       expect(document.getElementById("add-to-cart-button")).not.toBeInTheDocument();
       expect(document.getElementById("edit-component-button")).not.toBeInTheDocument();
       expect(document.getElementById("delete-component-button")).not.toBeInTheDocument();
@@ -193,6 +207,9 @@ describe("ComponentDetailPageIntegration", () => {
       expect(document.getElementById("add-to-cart-button")).toBeInTheDocument();
       expect(document.getElementById("edit-component-button")).not.toBeInTheDocument();
       expect(document.getElementById("delete-component-button")).not.toBeInTheDocument();
+      expect(document.getElementById("quantity-button-minus")).toBeInTheDocument();
+      expect(document.getElementById("cartItem-quantity-value")).toBeInTheDocument();
+      expect(document.getElementById("quantity-button-plus")).toBeInTheDocument();
     });
   });
 
@@ -319,35 +336,102 @@ describe("ComponentDetailPageIntegration", () => {
 
   });
 
-  it("adds a component to the cart from the detail page", async () => {
+ 
+  it("adds a component to the cart from the detail page (multiple units)", async () => {
     const user = userEvent.setup();
+
     const RouterStub = createRoutesStub([
       { path: "/login", Component: Login },
-      { path: "/", Component: () => <Navigate to="/components/1" replace /> },
+      { path: "/", Component: () => <Navigate to="/components/3" replace /> },
       { path: "/components/:id", Component: ComponentDetail, loader: clientLoader },
       { path: "/cart", Component: Cart, loader: cartClientLoader },
     ]);
 
-    render(<RouterStub initialEntries={["/login"]} />);
+    const { unmount } = render(<RouterStub initialEntries={["/login"]} />);
 
-    await user.type(screen.getByLabelText("Correo electrónico:"), "user@example.com");
-    await user.type(screen.getByLabelText("Contraseña:"), "userpass");
-    await user.click(screen.getByRole("button", { name: /Iniciar sesión/i }));
+    await user.type(screen.getByLabelText("Correo electrónico:"), "admin@example.com");
+    await user.type(screen.getByLabelText("Contraseña:"), "adminpass");
+    await user.click(
+      screen.getByRole("button", { name: /Iniciar sesión/i })
+    );
 
     await waitFor(() => {
       expect(document.getElementById("add-to-cart-button")).toBeInTheDocument();
     });
+
+    await user.click(document.getElementById("quantity-button-plus")!);
+
+    await waitFor(() => {
+      expect(document.getElementById("cartItem-quantity-value")).toHaveTextContent("2");
+    });
+
+    await user.click(document.getElementById("add-to-cart-button")!);
+
+    expect(await screen.findByText(/Ya ha añadido este producto al carro de compra/)).toBeInTheDocument();
+
+    unmount();
+    render(<RouterStub initialEntries={["/cart"]} />);
+
+    expect(await screen.findByText("Kingston NV3")).toBeInTheDocument();
+    expect(screen.getByText("299.90 €")).toBeInTheDocument();
+    const itemId = getCartItemId("Kingston NV3");
+    expect(document.getElementById(`cartItem-quantity-value-${itemId}`)).toHaveTextContent("2");
+
+    await user.click(document.getElementById("clear-cart-button")!);
+  });
+
+  it("adds a component to the cart from the detail page (one unit)", async () => {
+    const user = userEvent.setup();
+    const RouterStub = createRoutesStub([
+      { path: "/login", Component: Login },
+      { path: "/", Component: () => <Navigate to="/components/2" replace /> },
+      { path: "/components/:id", Component: ComponentDetail, loader: clientLoader },
+      { path: "/cart", Component: Cart, loader: cartClientLoader },
+    ]);
+
+    const { unmount } = render(<RouterStub initialEntries={["/login"]} />);
+
+    await user.type(screen.getByLabelText("Correo electrónico:"), "admin@example.com");
+    await user.type(screen.getByLabelText("Contraseña:"), "adminpass");
+    await user.click(screen.getByRole("button", { name: /Iniciar sesión/i }));
+
+    await waitFor(() => {
+      expect(document.getElementById("quantity-button-minus")).toBeInTheDocument();
+      expect(document.getElementById("quantity-button-plus")).toBeInTheDocument();
+      expect(document.getElementById("cartItem-quantity-value")).toBeInTheDocument();
+      expect(document.getElementById("add-to-cart-button")).toBeInTheDocument();
+    });
+
+    await user.click(document.getElementById("quantity-button-plus")!);
+
+    await waitFor(() => {
+      expect(document.getElementById("cartItem-quantity-value")).toHaveTextContent("2");
+    });
+
+    await user.click(document.getElementById("quantity-button-minus")!);
+
+    await waitFor(() => {
+      expect(document.getElementById("cartItem-quantity-value")).toHaveTextContent("1");
+    });
+
     await user.click(document.getElementById("add-to-cart-button")!);
 
     await waitFor(() => {
       expect(screen.getByText(/Ya ha añadido este producto al carro de compra/)).toBeInTheDocument();
     });
 
+    unmount();
     render(<RouterStub initialEntries={["/cart"]} />);
 
     await waitFor(() => {
-      expect(screen.getByText("AMD Ryzen 7 7800X3D")).toBeInTheDocument();
+      expect(screen.getByText("NVIDIA GeForce RTX 5060 WINDFORCE MAX OC")).toBeInTheDocument();
+      expect(screen.getByText("359.85 €")).toBeInTheDocument();
     });
+
+    const itemId = getCartItemId("NVIDIA GeForce RTX 5060 WINDFORCE MAX OC");
+    expect(document.getElementById(`cartItem-quantity-value-${itemId}`)).toHaveTextContent("1");
+
+    await user.click(document.getElementById("clear-cart-button")!);
 
   });
 
@@ -426,7 +510,7 @@ describe("ComponentDetailPageIntegration", () => {
 
   it("does not render the review form when user is not logged in", async () => {
 
-    const RouterStub = createRoutesStub([,
+    const RouterStub = createRoutesStub([
       { path: "/components/:id", Component: ComponentDetail, loader: clientLoader }
     ]);
 

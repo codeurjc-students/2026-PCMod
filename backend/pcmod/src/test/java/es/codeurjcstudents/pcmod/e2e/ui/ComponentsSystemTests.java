@@ -253,6 +253,10 @@ public class ComponentsSystemTests {
     assertThat(driver.findElements(By.id("edit-component-button"))).isEmpty();
     assertThat(driver.findElements(By.id("delete-component-button"))).isEmpty();
 
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-quantity-value")));
+    String loadedComponentQuantity = driver.findElement(By.id("cartItem-quantity-value")).getText();
+    assertThat(loadedComponentQuantity).isEqualTo("1");
+
   }
 
   @Test

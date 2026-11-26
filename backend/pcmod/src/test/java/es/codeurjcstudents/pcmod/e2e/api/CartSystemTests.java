@@ -150,6 +150,52 @@ public class CartSystemTests {
   }
 
   @Test 
+  public void addProductToCartWithInvalidQuantity() {
+    String authToken = given()
+    .header("Content-Type", "application/json")
+    .body("""
+        {
+            "username": "user@example.com",
+            "password": "userpass"
+        }
+        """)
+    .when().post("auth/login")
+    .then().statusCode(200).contentType(ContentType.JSON)
+    .extract().cookie("AuthToken");
+
+    given()
+      .cookie("AuthToken", authToken)
+      .header("Content-Type", "application/json")
+      .body(-5)
+      .when().post("cart/items/1")
+      .then().statusCode(400).contentType(ContentType.JSON)
+      .body("message", equalTo("Cantidad inválida. Debe ser mayor que cero."));
+  }
+
+  @Test 
+  public void addProductToCartThatIsAlreadyInIt() {
+    String authToken = given()
+    .header("Content-Type", "application/json")
+    .body("""
+        {
+            "username": "user@example.com",
+            "password": "userpass"
+        }
+        """)
+    .when().post("auth/login")
+    .then().statusCode(200).contentType(ContentType.JSON)
+    .extract().cookie("AuthToken");
+
+    given()
+      .cookie("AuthToken", authToken)
+      .header("Content-Type", "application/json")
+      .body(5)
+      .when().post("cart/items/10")
+      .then().statusCode(400).contentType(ContentType.JSON)
+      .body("message", equalTo("El componente ya está en el carro de compra."));
+  }
+
+  @Test 
   public void deleteProductToCartAsNoLoggedIn() {
     given().header("Content-Type", "application/json")
       .when().delete("cart/items/1")
@@ -200,6 +246,150 @@ public class CartSystemTests {
       .when().delete("cart/items/99")
       .then().statusCode(404).contentType(ContentType.JSON)
       .body("message", equalTo("Componente no encontrado."));
+  }
+  
+  @Test 
+  public void putProductInCartAsNoLoggedIn() {
+    given().header("Content-Type", "application/json")
+      .body("""
+        {
+          "id": 1,
+          "component": {
+            "id": 1
+          },
+          "quantity": 5
+        }
+        """)
+      .when().put("cart/")
+      .then().statusCode(401).contentType(ContentType.JSON)
+      .body("error", equalTo("Unauthorized"));
+  }
+
+  @Test 
+  public void putProductInCartAsLoggedIn() {
+    String authToken = given()
+    .header("Content-Type", "application/json")
+    .body("""
+        {
+            "username": "user@example.com",
+            "password": "userpass"
+        }
+        """)
+    .when().post("auth/login")
+    .then().statusCode(200).contentType(ContentType.JSON)
+    .extract().cookie("AuthToken");
+
+    given()
+      .cookie("AuthToken", authToken)
+      .header("Content-Type", "application/json")
+      .body("""
+        {
+          "id": 1,
+          "component": {
+            "id": 10
+          },
+          "quantity": 10
+        }
+        """)
+      .when().put("cart/")
+      .then().statusCode(200).contentType(ContentType.JSON)
+      .body("id", equalTo(1))
+      .body("items", hasSize(2))
+      .body("items[0].component.id", equalTo(10))
+      .body("items[0].quantity", equalTo(10));
+  }
+
+  @Test 
+  public void putProductNotFoundInCart() {
+    String authToken = given()
+    .header("Content-Type", "application/json")
+    .body("""
+        {
+            "username": "user@example.com",
+            "password": "userpass"
+        }
+        """)
+    .when().post("auth/login")
+    .then().statusCode(200).contentType(ContentType.JSON)
+    .extract().cookie("AuthToken");
+
+    given()
+      .cookie("AuthToken", authToken)
+      .header("Content-Type", "application/json")
+      .body("""
+        {
+          "id": 99,
+          "component": {
+            "id": 99
+          },
+          "quantity": 5
+        }
+        """)
+      .when().put("cart/")
+      .then().statusCode(404).contentType(ContentType.JSON)
+      .body("message", equalTo("Componente no encontrado."));
+  }
+
+  @Test 
+  public void putProductWithBadComponentIdInCart() {
+    String authToken = given()
+    .header("Content-Type", "application/json")
+    .body("""
+        {
+            "username": "user@example.com",
+            "password": "userpass"
+        }
+        """)
+    .when().post("auth/login")
+    .then().statusCode(200).contentType(ContentType.JSON)
+    .extract().cookie("AuthToken");
+
+    given()
+      .cookie("AuthToken", authToken)
+      .header("Content-Type", "application/json")
+      .body("""
+        {
+          "id": 1,
+          "component": {
+            "id": 11
+          },
+          "quantity": 5
+        }
+        """)
+      .when().put("cart/")
+      .then().statusCode(400).contentType(ContentType.JSON)
+      .body("message", equalTo("No se ha encontrado el elemento con los datos recibidos."));
+  }
+
+  @Test 
+  public void putProductWithInvalidQuantityInCart() {
+    String authToken = given()
+    .header("Content-Type", "application/json")
+    .body("""
+        {
+            "username": "user@example.com",
+            "password": "userpass"
+        }
+        """)
+    .when().post("auth/login")
+    .then().statusCode(200).contentType(ContentType.JSON)
+    .extract().cookie("AuthToken");
+
+    given()
+      .cookie("AuthToken", authToken)
+      .header("Content-Type", "application/json")
+      .body("""
+        {
+          "id": 1,
+          "component": {
+            "id": 10
+          },
+          "quantity": -5
+        }
+        """)
+      .when().put("cart/")
+      .then().statusCode(400).contentType(ContentType.JSON)
+      .body("message", equalTo("Cantidad inválida. Debe ser mayor que cero."));
   }
   
 }

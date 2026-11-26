@@ -77,3 +77,28 @@ export async function clearCart(): Promise<void> {
 
   return await res.json();
 }
+
+export async function updateCartItem(id: number, componentId: number, quantity: number): Promise<CartDTO>{
+  
+  const baseUrl = getBaseUrl();
+
+  const url = new URL(`${API_URL}/`, baseUrl);
+
+  const res = await fetch(url.toString(), {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      id,
+      component: { id: componentId },
+      quantity
+    })
+  });
+
+  if (!res.ok) {
+    throw new Error("Hubo un error al actualizar los productos del carrito.");
+  }
+
+  return await res.json();
+}

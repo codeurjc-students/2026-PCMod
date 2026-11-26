@@ -12,4 +12,6 @@ public interface CartMapper {
     CartItemDTO toItemDTO(CartItem cartItem);
 
     Cart toDomain(CartDTO cartDTO);
+
+    CartItem toItemDomain(CartItemDTO cartItemDTO);
 }

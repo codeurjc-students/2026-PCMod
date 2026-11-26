@@ -558,6 +558,15 @@ body {
   border-color: var(--color-principal);
 }
 
+.quantity-button:disabled,
+.quantity-button:disabled:hover,
+.quantity-button:disabled:focus-visible {
+  color: #4b4b4b;
+  background-color: #d3cece;
+  border-color: #d5d5d5;
+  cursor: not-allowed;
+}
+
 .quantity-value {
   min-width: 1.25rem;
   color: var(--color-ink);

@@ -43,6 +43,7 @@ export default function ComponentDetail({ loaderData }: Route.ComponentProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
+  const [quantity, setQuantity] = useState(1);
 
 
   useEffect(() => {
@@ -154,15 +155,19 @@ export default function ComponentDetail({ loaderData }: Route.ComponentProps) {
               {user && (
                 <div className="component-actions">
                   <div className="quatity-selector">
-                    <button className="quantity-button">
-                      <Dash />
-                    </button>
-                    <span id={`cartItem-quantity-value`} className="quantity-value">1</span>
-                    <button className="quantity-button">
-                      <Plus />
-                    </button>
+                    {!isAlreadyInCart && component.stock > 0 && (
+                      <>
+                        <Button className="quantity-button" id="quantity-button-minus" onClick={() => setQuantity(quantity - 1)} disabled={quantity == 1}>
+                          <Dash />
+                        </Button>
+                        <span id="cartItem-quantity-value" className="quantity-value">{quantity}</span>
+                        <Button className="quantity-button" id="quantity-button-plus" onClick={() => setQuantity(quantity + 1)}>
+                          <Plus />
+                        </Button>
+                      </>
+                    )}
                   </div>
-                  <Button className="pcmod-button" id="add-to-cart-button" disabled={component.stock === 0 || isAlreadyInCart} onClick={() => addProductToCart(1)}>
+                  <Button className="pcmod-button" id="add-to-cart-button" disabled={component.stock === 0 || isAlreadyInCart} onClick={() => addProductToCart(quantity)}>
                     {!isAlreadyInCart && component.stock > 0 && <CartPlus />}
                     <span>{getCartButtonText()}</span>
                   </Button>

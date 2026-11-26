@@ -4,7 +4,7 @@ import "@testing-library/jest-dom";
 import { createRoutesStub } from "react-router";
 import { useUserStore } from "~/stores/user-store";
 import Cart, { clientLoader } from "~/routes/cart";
-import { clearCart, getCart, removeFromCart } from "~/services/cart-service";
+import { addToCart, clearCart, getCart, removeFromCart } from "~/services/cart-service";
 import userEvent from "@testing-library/user-event";
 import { reqIsLogged } from "~/services/users-service";
 
@@ -17,6 +17,8 @@ const component1 = {
   price: 121.99,
   stock: 10
 };
+
+const cartItem1 = { id: 2, component: component1, quantity: 1 };
 
 const userWithNoCartProductsAccount = {
   id: 1,
@@ -43,7 +45,7 @@ const userWithCartProductsAccount = {
   roles: ["REGISTERED_USER"],
   cart: {
     id: 1,
-    items: [{ id: 2, component: component1, quantity: 1 }]
+    items: [cartItem1]
   },
   orders:[]
 };
@@ -52,6 +54,8 @@ vi.mock("~/services/cart-service", () => ({
   getCart: vi.fn(),
   clearCart: vi.fn(),
   removeFromCart: vi.fn(),
+  addToCart: vi.fn(),
+  updateCartItem: vi.fn()
 }));
 
 vi.mock("~/services/users-service", () => ({
@@ -87,7 +91,7 @@ describe("Cart", () => {
       { path: "/cart", Component: Cart, loader: clientLoader },
     ]);
     
-    vi.mocked(getCart).mockResolvedValueOnce({ id: 1, items: [{ id: 2, component: component1, quantity: 1 }] });
+    vi.mocked(getCart).mockResolvedValueOnce({ id: 1, items: [cartItem1] });
 
     render(<RouterStub initialEntries={["/cart"]} />);
 
@@ -97,6 +101,8 @@ describe("Cart", () => {
       expect(screen.getByText("Seagate BarraCuda 3.5")).toBeInTheDocument();
       expect(screen.getByText("Seagate | STORAGE")).toBeInTheDocument();
       expect(screen.getByText("Precio unitario: 121.99 €/unidad")).toBeInTheDocument();
+      expect(document.getElementById(`quantity-button-minus-${cartItem1.id}`)).toBeInTheDocument();
+      expect(document.getElementById(`quantity-button-plus-${cartItem1.id}`)).toBeInTheDocument();
       expect(screen.getByText("121.99 €")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Finalizar compra/i })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Vaciar carro de compra/i })).toBeInTheDocument();
@@ -112,7 +118,7 @@ describe("Cart", () => {
     ]);
 
     vi.mocked(getCart)
-      .mockResolvedValueOnce({ id: 1, items: [{ id: 2, component: component1, quantity: 1 }] })
+      .mockResolvedValueOnce({ id: 1, items: [cartItem1] })
       .mockResolvedValueOnce({ id: 1, items: [] });
     vi.mocked(clearCart).mockResolvedValue();
     vi.mocked(reqIsLogged).mockResolvedValue(userWithCartProductsAccount);
@@ -152,6 +158,66 @@ describe("Cart", () => {
     await waitFor(() => {
       expect(removeFromCart).toHaveBeenCalledWith(component1.id);
       expect(screen.getByText("No ha añadido productos al carro de compra todavía.")).toBeInTheDocument();
+    });
+  });
+
+  it("updates the quantity of a product in the cart (multiple unit)", async () => {
+    const user = userEvent.setup();
+
+    vi.mocked(addToCart).mockResolvedValue();
+    vi.mocked(reqIsLogged).mockResolvedValue(userWithCartProductsAccount);
+    vi.mocked(getCart).mockResolvedValue({ id: 1, items: [cartItem1] });
+    useUserStore.setState({ user: userWithCartProductsAccount });
+
+    const RouterStub = createRoutesStub([
+      { path: "/cart", Component: Cart, loader: clientLoader },
+    ]);
+
+    render(<RouterStub initialEntries={["/cart"]} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Resumen del carro de compra:")).toBeInTheDocument();
+      expect(document.getElementById(`cartItem-quantity-value-${cartItem1.id}`)!.textContent).toBe("1");
+      expect(document.getElementById(`cartItem-price-${cartItem1.id}`)!.textContent).toBe("121.99 €");
+      expect(document.getElementById(`quantity-button-minus-${cartItem1.id}`)).toBeInTheDocument();
+      expect(document.getElementById(`quantity-button-plus-${cartItem1.id}`)).toBeInTheDocument();
+    });
+
+    await user.click(document.getElementById(`quantity-button-plus-${cartItem1.id}`)!);
+
+    await waitFor(() => {
+      expect(screen.getByText(component1.name)).toBeInTheDocument();
+      expect(document.getElementById(`cartItem-quantity-value-${cartItem1.id}`)!.textContent).toBe("2");
+    });
+  });
+
+  it("updates the quantity of a product in the cart (one unit)", async () => {
+    const user = userEvent.setup();
+
+    vi.mocked(addToCart).mockResolvedValue();
+    vi.mocked(reqIsLogged).mockResolvedValue(userWithCartProductsAccount);
+    vi.mocked(getCart).mockResolvedValue({ id: 1, items: [{ ...cartItem1, quantity: 2 }] });
+    useUserStore.setState({ user: userWithCartProductsAccount });
+
+    const RouterStub = createRoutesStub([
+      { path: "/cart", Component: Cart, loader: clientLoader },
+    ]);
+
+    render(<RouterStub initialEntries={["/cart"]} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Resumen del carro de compra:")).toBeInTheDocument();
+      expect(document.getElementById(`cartItem-quantity-value-${cartItem1.id}`)!.textContent).toBe("2");
+      expect(document.getElementById(`cartItem-price-${cartItem1.id}`)!.textContent).toBe("243.98 €");
+      expect(document.getElementById(`quantity-button-minus-${cartItem1.id}`)).toBeInTheDocument();
+      expect(document.getElementById(`quantity-button-plus-${cartItem1.id}`)).toBeInTheDocument();
+    });
+
+    await user.click(document.getElementById(`quantity-button-minus-${cartItem1.id}`)!);
+
+    await waitFor(() => {
+      expect(screen.getByText(component1.name)).toBeInTheDocument();
+      expect(document.getElementById(`cartItem-quantity-value-${cartItem1.id}`)!.textContent).toBe("1");
     });
   });
 

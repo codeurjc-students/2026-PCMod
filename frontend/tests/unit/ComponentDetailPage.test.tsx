@@ -99,6 +99,8 @@ const component3 = {
   image: null,
 };
 
+const cartItem1 = { id: 2, component: component1, quantity: 1 };
+
 vi.mock("~/services/users-service", () => ({
   reqIsLogged: vi.fn(),
   getPublicUser: vi.fn()
@@ -321,6 +323,9 @@ describe("ComponentDetailPage", () => {
       expect(document.getElementById("add-to-cart-button")).not.toBeInTheDocument();
       expect(document.getElementById("edit-component-button")).not.toBeInTheDocument();
       expect(document.getElementById("delete-component-button")).not.toBeInTheDocument();
+      expect(document.getElementById("quantity-button-minus")).not.toBeInTheDocument();
+      expect(document.getElementById("cartItem-quantity-value")).not.toBeInTheDocument();
+      expect(document.getElementById("quantity-button-plus")).not.toBeInTheDocument();
     });
 
   });
@@ -340,6 +345,9 @@ describe("ComponentDetailPage", () => {
       expect(document.getElementById("add-to-cart-button")).toBeInTheDocument();
       expect(document.getElementById("edit-component-button")).not.toBeInTheDocument();
       expect(document.getElementById("delete-component-button")).not.toBeInTheDocument();
+      expect(document.getElementById("quantity-button-minus")).toBeInTheDocument();
+      expect(document.getElementById("cartItem-quantity-value")).toBeInTheDocument();
+      expect(document.getElementById("quantity-button-plus")).toBeInTheDocument();
     });
 
   });
@@ -478,7 +486,7 @@ describe("ComponentDetailPage", () => {
     });
   });
 
-  it("adds a component to the cart from the detail page", async () => {
+  it("adds a component to the cart from the detail page (one unit)", async () => {
     const user = userEvent.setup();
     const userWithEmptyCart = {
       ...userAccount,
@@ -488,12 +496,12 @@ describe("ComponentDetailPage", () => {
 
     const userWithProductInCart = {
       ...userWithEmptyCart,
-      cart: { id: 1, items: [{ id: 2, component: component1, quantity: 1 }] },
+      cart: { id: 1, items: [cartItem1] },
     };
 
     vi.mocked(addToCart).mockResolvedValue();
     vi.mocked(reqIsLogged).mockResolvedValue(userWithProductInCart);
-    vi.mocked(getCart).mockResolvedValue({ id: 1, items: [{ id: 2, component: component1, quantity: 1 }] });
+    vi.mocked(getCart).mockResolvedValue({ id: 1, items: [cartItem1] });
     useUserStore.setState({ user: userWithEmptyCart });
 
     const RouterStub = createRoutesStub([
@@ -501,7 +509,7 @@ describe("ComponentDetailPage", () => {
       { path: "/cart", Component: Cart, loader: cartClientLoader },
     ]);
 
-    render(<RouterStub initialEntries={["/components/1"]} />);
+    const { unmount } = render(<RouterStub initialEntries={["/components/1"]} />);
 
     await user.click(await screen.findByRole("button", { name: /Añadir al carrito/i }));
 
@@ -510,10 +518,61 @@ describe("ComponentDetailPage", () => {
       expect(screen.getByRole("button", { name: /Ya ha añadido este producto al carro de compra/i })).toBeDisabled();
     });
 
-    render("/cart");
+    unmount();
+    render(<RouterStub initialEntries={["/cart"]} />);
 
     await waitFor(() => {
       expect(screen.getByText(component1.name)).toBeInTheDocument();
+      expect(document.getElementById(`cartItem-quantity-value-${cartItem1.id}`)!.textContent).toBe("1");
+    });
+  });
+
+  it("adds a component to the cart from the detail page (multiple units)", async () => {
+    const user = userEvent.setup();
+    const userWithEmptyCart = {
+      ...userAccount,
+      cart: { id: 1, items: [] },
+      orders: [],
+    };
+
+    const userWithProductInCart = {
+      ...userWithEmptyCart,
+      cart: { id: 1, items: [{ ...cartItem1, quantity: 2 }] },
+    };
+
+    vi.mocked(addToCart).mockResolvedValue();
+    vi.mocked(reqIsLogged).mockResolvedValue(userWithProductInCart);
+    vi.mocked(getCart).mockResolvedValue({ id: 1, items: [{ ...cartItem1, quantity: 2 }] });
+    useUserStore.setState({ user: userWithEmptyCart });
+
+    const RouterStub = createRoutesStub([
+      { path: "/components/:id", Component: ComponentDetail, loader: () => ({ component: component1, reviews: { items: [], hasNext: false }, hasReviewed: false }) },
+      { path: "/cart", Component: Cart, loader: cartClientLoader },
+    ]);
+
+    const { unmount } = render(<RouterStub initialEntries={["/components/1"]} />);
+
+    await waitFor(() => {
+      expect(document.getElementById("quantity-button-plus")).toBeInTheDocument();
+    });
+    await user.click(document.getElementById("quantity-button-plus")!);
+    await waitFor(() => {
+      expect(document.getElementById("cartItem-quantity-value")).toHaveTextContent("2");
+    });
+
+    await user.click(await screen.findByRole("button", { name: /Añadir al carrito/i }));
+
+    await waitFor(() => {
+      expect(addToCart).toHaveBeenCalledWith(component1.id, 2);
+      expect(screen.getByRole("button", { name: /Ya ha añadido este producto al carro de compra/i })).toBeDisabled();
+    });
+
+    unmount();
+    render(<RouterStub initialEntries={["/cart"]} />);
+
+    await waitFor(() => {
+      expect(screen.getByText(component1.name)).toBeInTheDocument();
+      expect(document.getElementById(`cartItem-quantity-value-${cartItem1.id}`)!.textContent).toBe("2");
     });
   });
 

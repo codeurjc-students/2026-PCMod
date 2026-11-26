@@ -8,12 +8,15 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import es.codeurjcstudents.pcmod.dto.CartDTO;
+import es.codeurjcstudents.pcmod.dto.CartItemDTO;
 import es.codeurjcstudents.pcmod.model.Cart;
+import es.codeurjcstudents.pcmod.model.CartItem;
 import es.codeurjcstudents.pcmod.service.CartService;
 
 @RestController
@@ -53,6 +56,16 @@ public class CartRestController {
     Cart cart = cartService.deleteProduct(componentId, principal);
 
     return ResponseEntity.ok(cartService.toDTO(cart));
+  }
+
+  @PutMapping("/")
+  public ResponseEntity<CartDTO> updateCart(@RequestBody CartItemDTO updatedData, Principal principal) {
+
+    CartItem newCartData = cartService.toItemDomain(updatedData);
+    Cart updatedCart = cartService.updateCart(newCartData, principal);
+
+    return ResponseEntity.ok(cartService.toDTO(updatedCart));
+
   }
 
 }

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import es.codeurjcstudents.pcmod.dto.CartDTO;
+import es.codeurjcstudents.pcmod.dto.CartItemDTO;
 import es.codeurjcstudents.pcmod.dto.CartMapper;
 import es.codeurjcstudents.pcmod.model.Cart;
 import es.codeurjcstudents.pcmod.model.CartItem;
@@ -26,6 +27,8 @@ public class CartService {
 
   private static final String USER_NOT_FOUND_MESSAGE = "Usuario no encontrado.";
   private static final String COMPONENT_NOT_FOUND_MESSAGE = "Componente no encontrado.";
+  private static final String INVALID_QUANTITY_MESSAGE = "Cantidad inválida. Debe ser mayor que cero.";
+  private static final String BAD_COMPONENT_UPDATE_MESSAGE = "No se ha encontrado el elemento con los datos recibidos.";
 
   public CartService(CartRepository cartRepository, CartMapper cartMapper, UsersRepository usersRepository, ComponentsRepository componentsRespository) {
     this.cartRepository = cartRepository;
@@ -56,6 +59,14 @@ public class CartService {
     Cart cart = getCart(principal);
     Component component = componentsRespository.findById(componentId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, COMPONENT_NOT_FOUND_MESSAGE));
     
+    if (cart.getItems().stream().anyMatch(item -> item.getComponent().getId().equals(componentId))) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El componente ya está en el carro de compra.");
+    }
+
+    if (quantity <= 0) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_QUANTITY_MESSAGE);
+    }
+
     cart.addItem(new CartItem(cart, component, quantity));
 
     return cartRepository.save(cart);
@@ -71,12 +82,41 @@ public class CartService {
     return cartRepository.save(cart);
   }
 
+  public Cart updateCart(CartItem newCartItemData, Principal principal) {
+
+    componentsRespository.findById(newCartItemData.getComponent().getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, COMPONENT_NOT_FOUND_MESSAGE));
+
+    Cart cart = getCart(principal);
+
+    CartItem cartItem = cart.getItems().stream()
+        .filter(item ->
+            item.getId().equals(newCartItemData.getId()) &&
+            item.getComponent().getId().equals(newCartItemData.getComponent().getId())
+        )
+        .findFirst()
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, BAD_COMPONENT_UPDATE_MESSAGE));
+
+    if (newCartItemData.getQuantity() <= 0) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_QUANTITY_MESSAGE);
+    }
+
+    cartItem.setQuantity(newCartItemData.getQuantity());
+
+    return cartRepository.save(cart);
+
+  }
+
   public CartDTO toDTO(Cart cart) {
     return cartMapper.toDTO(cart);
   }
 
   public Cart toDomain(CartDTO cartDTO) {
     return cartMapper.toDomain(cartDTO);
+  }
+
+  public CartItem toItemDomain(CartItemDTO cartItemDTO) {
+    return cartMapper.toItemDomain(cartItemDTO);
   }
 
 }
