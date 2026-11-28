@@ -1,5 +1,5 @@
 import { Button, Col, Image, Modal } from "react-bootstrap";
-import { ArrowLeft, CartPlus, ExclamationCircleFill, Image as ImageIcon, PencilSquare, Plus, Trash, XOctagon } from "react-bootstrap-icons";
+import { ArrowLeft, CartPlus, Dash, ExclamationCircleFill, Image as ImageIcon, PencilSquare, Plus, Trash, XOctagon } from "react-bootstrap-icons";
 import type { Route } from "./+types/detail-component";
 import { deleteComponent, getComponent } from "~/services/components-service";
 import { useUserStore } from "~/stores/user-store";
@@ -8,6 +8,7 @@ import { Link, useNavigate, useRevalidator } from "react-router";
 import ReviewCard from "~/components/reviewCard";
 import type ReviewDTO from "~/dtos/ReviewDTO";
 import { createReview, getReviews, hasUserReviewed } from "~/services/reviews-service";
+import { addToCart } from "~/services/cart-service";
 import ReviewForm from "~/components/reviewForm";
 import { type ReviewFormValues } from "~/utils/review-form-utils";
 import { useReviewForm } from "~/hooks/use-review-form";
@@ -32,7 +33,7 @@ export default function ComponentDetail({ loaderData }: Route.ComponentProps) {
 
   const component = loaderData.component;
   const price = component.price.toFixed(2);
-  let { user } = useUserStore();
+  let { user, refreshLoggedUser } = useUserStore();
   const navigate = useNavigate();
   const revalidator = useRevalidator();
 
@@ -42,6 +43,7 @@ export default function ComponentDetail({ loaderData }: Route.ComponentProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
+  const [quantity, setQuantity] = useState(1);
 
 
   useEffect(() => {
@@ -58,6 +60,18 @@ export default function ComponentDetail({ loaderData }: Route.ComponentProps) {
       await navigate("/components");
     } catch (error) {
       console.error(error);
+    }
+  }
+
+  const isAlreadyInCart = user?.cart?.items.some((item) => item.component.id === component.id) ?? false;
+
+  function getCartButtonText() {
+    if (isAlreadyInCart) {
+      return "Ya ha añadido este producto al carro de compra";
+    } else if (component.stock === 0) {
+      return "Sin stock";
+    } else {
+      return "Añadir al carrito";
     }
   }
 
@@ -103,6 +117,11 @@ export default function ComponentDetail({ loaderData }: Route.ComponentProps) {
     await revalidator.revalidate();
   }
 
+  async function addProductToCart(quantity: number) {
+    await addToCart(component.id, quantity);
+    await refreshLoggedUser();
+  }
+
   return (
     <>
       <main className="main">
@@ -133,24 +152,37 @@ export default function ComponentDetail({ loaderData }: Route.ComponentProps) {
                 {component.brand} | {component.type}
               </h4>
               <h4 id="component-price">{price} €</h4>
-              <div className="component-actions">
-                <Button className="pcmod-button" id="add-to-cart-button" disabled={component.stock === 0}>
-                  <CartPlus />
-                  <span>
-                    {component.stock === 0 ? 'No hay stock' : 'Añadir al carrito'}
-                  </span>
-                </Button>
-                {user?.roles?.includes("ADMIN") && (
-                  <>
-                    <Link to={`/components/${component.id}/update`} className="btn-secondary" id="edit-component-button">
-                      <PencilSquare />
-                    </Link>
-                    <Button className="pcmod-danger-button" id="delete-component-button" onClick={() => setIsDeleteModalOpen(true)}>
-                      <Trash />
-                    </Button>
-                  </>
-                )}
-              </div>
+              {user && (
+                <div className="component-actions">
+                  <div className="quatity-selector">
+                    {!isAlreadyInCart && component.stock > 0 && (
+                      <>
+                        <Button className="quantity-button" id="quantity-button-minus" onClick={() => setQuantity(quantity - 1)} disabled={quantity == 1}>
+                          <Dash />
+                        </Button>
+                        <span id="cartItem-quantity-value" className="quantity-value">{quantity}</span>
+                        <Button className="quantity-button" id="quantity-button-plus" onClick={() => setQuantity(quantity + 1)}>
+                          <Plus />
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                  <Button className="pcmod-button" id="add-to-cart-button" disabled={component.stock === 0 || isAlreadyInCart} onClick={() => addProductToCart(quantity)}>
+                    {!isAlreadyInCart && component.stock > 0 && <CartPlus />}
+                    <span>{getCartButtonText()}</span>
+                  </Button>
+                  {user?.roles?.includes("ADMIN") && (
+                    <>
+                      <Link to={`/components/${component.id}/update`} className="btn-secondary" id="edit-component-button">
+                        <PencilSquare />
+                      </Link>
+                      <Button className="pcmod-danger-button" id="delete-component-button" onClick={() => setIsDeleteModalOpen(true)}>
+                        <Trash />
+                      </Button>
+                    </>
+                  )}
+                </div>
+              )}
             </Col>
           </section>
           <section className="component-reviews">
