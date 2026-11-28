@@ -1,5 +1,7 @@
 package es.codeurjcstudents.pcmod.controller;
 
+import es.codeurjcstudents.pcmod.service.OrdersService;
+import java.net.URI;
 import java.security.Principal;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,10 +15,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import static org.springframework.web.servlet.support.ServletUriComponentsBuilder.fromCurrentContextPath;
+
 import es.codeurjcstudents.pcmod.dto.CartDTO;
 import es.codeurjcstudents.pcmod.dto.CartItemDTO;
+import es.codeurjcstudents.pcmod.dto.OrderDTO;
 import es.codeurjcstudents.pcmod.model.Cart;
 import es.codeurjcstudents.pcmod.model.CartItem;
+import es.codeurjcstudents.pcmod.model.Order;
 import es.codeurjcstudents.pcmod.service.CartService;
 
 @RestController
@@ -25,6 +31,9 @@ public class CartRestController {
 
   @Autowired
   private CartService cartService;
+
+  @Autowired 
+  private OrdersService ordersService;
 
   @GetMapping("/")
   public ResponseEntity<CartDTO> getCart(Principal principal) {
@@ -66,6 +75,18 @@ public class CartRestController {
 
     return ResponseEntity.ok(cartService.toDTO(updatedCart));
 
+  }
+
+  @PostMapping("/checkout")
+  public ResponseEntity<OrderDTO> checkout(Principal principal){
+
+    Order order = ordersService.saveOrder(principal);
+
+    cartService.clearCart(principal);
+
+    URI location = fromCurrentContextPath().path("/api/v1/orders/{id}").buildAndExpand(order.getId()).toUri();
+
+    return ResponseEntity.created(location).body(ordersService.toDTO(order));
   }
 
 }

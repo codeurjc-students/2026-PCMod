@@ -8,8 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 import Cart, { clientLoader } from "~/routes/cart";
 import Login from "~/routes/login";
-import { addToCart } from "~/services/cart-service";
+import { addToCart, clearCart } from "~/services/cart-service";
 import { useUserStore } from "~/stores/user-store";
+import Profile, { clientLoader as userClientLoader} from "~/routes/profile";
 
 function getCartItemId (componentName: string) {
   const element = screen.getByText(componentName);
@@ -21,6 +22,11 @@ function getCartItemId (componentName: string) {
 
   return id.replace("cartItem-name-", "");
 };
+
+async function prepareCart(componentId: number, quantity: number) {
+  await clearCart();
+  await addToCart(componentId, quantity);
+}
 
 describe("CartIntegration", () => {
 
@@ -206,4 +212,75 @@ describe("CartIntegration", () => {
       expect(document.getElementById(`cartItem-price-${productId}`)!.textContent).toBe("149.95 €");
     });
   });
+
+  it("completes a purchase", async () => {
+    const user = userEvent.setup();
+    const RouterStub = createRoutesStub([
+      { path: "/login", Component: Login },
+      {
+        path: "/",
+        loader: () => prepareCart(6, 1),
+        Component: () => <Navigate to="/cart" replace />,
+      },
+      { path: "/cart", Component: Cart, loader: clientLoader },
+      { path: "/me", Component: Profile, loader: userClientLoader}
+    ]);
+
+    render(<RouterStub initialEntries={["/login"]} />);
+
+    await user.type(screen.getByLabelText("Correo electrónico:"), "user@example.com");
+    await user.type(screen.getByLabelText("Contraseña:"), "userpass");
+    await user.click(screen.getByRole("button", { name: /Iniciar sesión/i }));
+
+    await waitFor(async () => {
+      expect(screen.getByText("Resumen del carro de compra:")).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /Finalizar compra/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("Asus TUF GAMING B550M-PLUS WIFI II")).not.toBeInTheDocument();
+      expect(screen.getByText("No ha añadido productos al carro de compra todavía.")).toBeInTheDocument();
+    });
+
+    render(<RouterStub initialEntries={["/me"]} />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Pedido #3-/)).toBeInTheDocument();
+    });
+
+  });
+
+  it("shows an error when attempting a purchase with insufficient stock", async () => {
+    const user = userEvent.setup();
+    const RouterStub = createRoutesStub([
+      { path: "/login", Component: Login },
+      {
+        path: "/",
+        loader: () => prepareCart(6, 99),
+        Component: () => <Navigate to="/cart" replace />,
+      },
+      { path: "/cart", Component: Cart, loader: clientLoader }
+    ]);
+
+    render(<RouterStub initialEntries={["/login"]} />);
+
+    await user.type(screen.getByLabelText("Correo electrónico:"), "user@example.com");
+    await user.type(screen.getByLabelText("Contraseña:"), "userpass");
+    await user.click(screen.getByRole("button", { name: /Iniciar sesión/i }));
+    
+    await waitFor(async () => {
+      expect(screen.getByText("Resumen del carro de compra:")).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /Finalizar compra/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/No hay stock suficiente de los siguientes productos:/i)).toBeInTheDocument();
+      expect(screen.getByText(/• Asus TUF GAMING B550M-PLUS WIFI II/i)).toBeInTheDocument();
+      expect(screen.queryByText("No ha añadido productos al carro de compra todavía.")).not.toBeInTheDocument();
+    });
+
+  });
+
 });

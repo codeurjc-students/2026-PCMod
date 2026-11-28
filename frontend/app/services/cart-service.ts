@@ -102,3 +102,29 @@ export async function updateCartItem(id: number, componentId: number, quantity: 
 
   return await res.json();
 }
+
+export async function checkoutCart() {
+  
+  const baseUrl = getBaseUrl();
+
+  const url = new URL(`${API_URL}/checkout`, baseUrl);
+
+  const res = await fetch(url.toString(), {
+    method: "POST",
+  });
+
+  if (!res.ok) {
+    let message: string | undefined;
+
+    try {
+      const error = await res.json();
+      message = typeof error.message === "string" ? error.message : undefined;
+    } catch {
+      message = undefined;
+    }
+
+    throw new Error(message ?? "Hubo un error al finalizar la compra.");
+  }
+
+  return await res.json();
+}

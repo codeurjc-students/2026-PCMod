@@ -236,6 +236,8 @@ public class ReviewsSystemTests {
 
     scrollToAndClick(By.name("save-review-button"));
 
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("review-title-5")));
+
     driver.get("http://localhost:5173/components/5");
 
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("component-average-rating")));
@@ -380,6 +382,8 @@ public class ReviewsSystemTests {
     driver.findElement(By.id("rating")).sendKeys("1");
     scrollToAndClick(By.id("save-review-button"));
 
+    wait.until(ExpectedConditions.textToBe(By.id("review-title-4"), "updated_title"));
+
     driver.get("http://localhost:5173/components/4");
 
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("usernameReview-1")));
@@ -416,7 +420,9 @@ public class ReviewsSystemTests {
     editForm.findElement(By.id("message")).sendKeys("updated_message");
     editForm.findElement(By.id("rating")).clear();
     editForm.findElement(By.id("rating")).sendKeys("1");
-    scrollToAndClick(By.id("save-review-button"));
+    scrollToAndClick(By.cssSelector("#edit-review-form #save-review-button"));
+
+    wait.until(ExpectedConditions.textToBe(By.id("review-title-4"), "updated_title"));
 
     driver.get("http://localhost:5173/components/4");
 

@@ -45,13 +45,22 @@ export default function OrderDetail({ loaderData }: Route.ComponentProps) {
               <h3 id="order-components-title">Componentes del pedido:</h3>
               {order.items.map((item) => (
                 <div className="order-item" key={item.id}>
-                  <Link to={`/components/${item.component.id}`} className="item-card-link">
-                    <h3 id={`item-${item.id}-name`} className={`item-${item.component.id}-name`}>{item.component.name}</h3>
-                  </Link>
-                  <h4 id={`item-${item.id}-brand-type`}>{item.component.brand} | {item.component.type}</h4>
+                  {item.component ? (
+                    <>
+                      <Link to={`/components/${item.component.id}`} className="item-card-link">
+                        <h3 id={`item-${item.id}-name`} className={`item-${item.component.id}-name`}>{item.componentName}</h3>
+                      </Link>
+                      <h4 id={`item-${item.id}-brand-type`}>{item.component.brand} | {item.component.type}</h4>
+                    </>
+                  ) : (
+                    <>
+                    <h3 id={`item-${item.id}-name`} className={`item-name`}>{item.componentName}</h3>
+                    <h4>(Ya no se encuentra en el catálogo de productos)</h4>
+                    </>
+                  )}
                   <h4 id={`item-${item.id}-quantity`}>Cantidad: {item.quantity}</h4>
-                  <h4 id={`item-${item.id}-price`}>Precio unitario: {item.component.price.toFixed(2)} €</h4>
-                  <h4 id={`item-${item.id}-total`}>Precio total del producto: {(item.component.price * item.quantity).toFixed(2)} €</h4>
+                  <h4 id={`item-${item.id}-price`}>Precio unitario: {item.unitPriceAtPurchase.toFixed(2)} €</h4>
+                  <h4 id={`item-${item.id}-total`}>Precio total del producto: {(item.unitPriceAtPurchase * item.quantity).toFixed(2)} €</h4>
                 </div>
               ))}
             </div>

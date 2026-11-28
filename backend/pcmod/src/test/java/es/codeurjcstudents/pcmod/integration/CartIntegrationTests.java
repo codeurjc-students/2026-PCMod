@@ -3,8 +3,10 @@ package es.codeurjcstudents.pcmod.integration;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -25,15 +27,19 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import es.codeurjcstudents.pcmod.enums.ComponentType;
+import es.codeurjcstudents.pcmod.enums.OrderStatus;
 import es.codeurjcstudents.pcmod.model.Cart;
 import es.codeurjcstudents.pcmod.model.CartItem;
 import es.codeurjcstudents.pcmod.model.Component;
+import es.codeurjcstudents.pcmod.model.Order;
+import es.codeurjcstudents.pcmod.model.OrderItem;
 import es.codeurjcstudents.pcmod.model.User;
 import es.codeurjcstudents.pcmod.repository.CartRepository;
 import es.codeurjcstudents.pcmod.repository.ComponentsRepository;
 import es.codeurjcstudents.pcmod.repository.OrdersRepository;
 import es.codeurjcstudents.pcmod.repository.UsersRepository;
 import es.codeurjcstudents.pcmod.service.CartService;
+import es.codeurjcstudents.pcmod.service.OrdersService;
 
 @Tag("server-integration")
 @SpringBootTest
@@ -61,6 +67,9 @@ public class CartIntegrationTests {
   
   @Autowired 
   private CartRepository cartRepository;
+
+  @Autowired
+  private OrdersService ordersService;
 
   @Autowired
   private OrdersRepository orderRepository;
@@ -101,6 +110,10 @@ public class CartIntegrationTests {
     user.setCart(cart);
     cart.addItem(new CartItem(cart, component1, 2));
     cartRepository.save(cart);
+
+    Cart emptyCart = new Cart(admin);
+    admin.setCart(emptyCart);
+    cartRepository.save(emptyCart);
   }
 
   @Test
@@ -289,5 +302,111 @@ public class CartIntegrationTests {
     cartItem.setQuantity(-1);
     assertThrows(ResponseStatusException.class, () -> cartService.updateCart(cartItem, SecurityContextHolder.getContext().getAuthentication()));
       
+  }
+
+  @Test 
+  void testCheckoutCartAsNoLoggedIn() {
+    assertThrows(NullPointerException.class, () -> ordersService.saveOrder(null));
+  }
+
+  @Test 
+  void testCheckoutCartAsLoggedIn() {
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+
+    Order order = assertDoesNotThrow(() -> ordersService.saveOrder(SecurityContextHolder.getContext().getAuthentication()));
+    assertEquals(1, orderRepository.count());
+    assertEquals(OrderStatus.FINISHED, order.getStatus());
+    assertEquals("c/testaddress", order.getShippingAddress());
+    assertEquals("userTest1", order.getUserUsername());
+    assertEquals(1, order.getItems().size());
+    assertEquals(2, order.getItems().getFirst().getQuantity());
+    assertEquals("AMD Ryzen 7 7800X3D", order.getItems().getFirst().getComponentName());
+    assertEquals(0, BigDecimal.valueOf(350.00).compareTo(order.getItems().getFirst().getUnitPriceAtPurchase()));
+  }
+
+  @Test 
+  void testCheckoutCartWithInsufficientStock() {
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+
+    Cart cart = cartService.getCart(SecurityContextHolder.getContext().getAuthentication());
+    CartItem cartItem = cart.getItems().get(0);
+    cartItem.setQuantity(10);
+    cartService.updateCart(cartItem, SecurityContextHolder.getContext().getAuthentication());
+
+    assertThrows(ResponseStatusException.class, () -> ordersService.saveOrder(SecurityContextHolder.getContext().getAuthentication()));
+    assertEquals(0, orderRepository.count());
+  }
+
+  @Test 
+  void testCheckoutEmptyCart() {
+    User user = usersRepository.findByEmail("testadmin1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_ADMIN").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+
+    assertThrows(ResponseStatusException.class, () -> ordersService.saveOrder(SecurityContextHolder.getContext().getAuthentication()));
+    assertEquals(0, orderRepository.count());
+  }
+
+  @Test 
+  void testCheckItemsAvailabilityWithValidStockComponents () {
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+
+    Cart cart = user.getCart();
+
+    List<CartItem> listCartItems = new ArrayList<>();
+    listCartItems.add(new CartItem(cart, componentsRepository.findAll().getFirst(), 1));
+    assertDoesNotThrow(() -> ordersService.checkItemsAvailability(listCartItems));
+  }
+
+  @Test 
+  void testCheckItemsAvailabilityWithInvalidStockComponents () {
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+
+    Cart cart = user.getCart();
+
+    List<CartItem> listCartItems = new ArrayList<>();
+    listCartItems.add(new CartItem(cart, componentsRepository.findAll().getFirst(), 100));
+    List<String> result = ordersService.checkItemsAvailability(listCartItems);
+
+    assertTrue(result.contains("AMD Ryzen 7 7800X3D"));
+  }
+
+  @Test 
+  void testCheckItemsAvailabilityWithNullItemList () {
+    assertThrows(NullPointerException.class, () -> ordersService.checkItemsAvailability(null));
+  }
+
+  @Test 
+  void testConvertFromCartItemToOrderItem () {
+    CartItem cartItem = new CartItem(new Cart(), componentsRepository.findAll().getFirst(), 2);
+    cartItem.setId(2L);
+
+    OrderItem orderItem = assertDoesNotThrow(() -> ordersService.convertFromCartItemToOrderItem(cartItem));
+    assertEquals(2, orderItem.getQuantity());
+    assertEquals("AMD Ryzen 7 7800X3D", orderItem.getComponentName());
+    assertEquals(0, BigDecimal.valueOf(350.00).compareTo(orderItem.getUnitPriceAtPurchase()));
   }
 }

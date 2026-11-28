@@ -1,15 +1,20 @@
 package es.codeurjcstudents.pcmod.unit;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.never;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.verify;
 
 import java.math.BigDecimal;
 import java.security.Principal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Tag;
@@ -19,15 +24,21 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
 import es.codeurjcstudents.pcmod.dto.CartMapper;
+import es.codeurjcstudents.pcmod.dto.OrderMapper;
 import es.codeurjcstudents.pcmod.enums.ComponentType;
+import es.codeurjcstudents.pcmod.enums.OrderStatus;
 import es.codeurjcstudents.pcmod.model.Cart;
 import es.codeurjcstudents.pcmod.model.CartItem;
 import es.codeurjcstudents.pcmod.model.Component;
+import es.codeurjcstudents.pcmod.model.Order;
+import es.codeurjcstudents.pcmod.model.OrderItem;
 import es.codeurjcstudents.pcmod.model.User;
 import es.codeurjcstudents.pcmod.repository.CartRepository;
 import es.codeurjcstudents.pcmod.repository.ComponentsRepository;
+import es.codeurjcstudents.pcmod.repository.OrdersRepository;
 import es.codeurjcstudents.pcmod.repository.UsersRepository;
 import es.codeurjcstudents.pcmod.service.CartService;
+import es.codeurjcstudents.pcmod.service.OrdersService;
 
 @Tag("server-unit")
 public class CartUnitTests {
@@ -475,5 +486,224 @@ public class CartUnitTests {
     assertThrows(ResponseStatusException.class, () -> cartService.updateCart(newCartItemData, principal));
     verify(cartRepository, never()).save(any());
 
+  }
+
+  @Test
+  public void testCheckoutCartAsNoLoggedIn() {
+    OrdersRepository ordersRepository = mock(OrdersRepository.class);
+    OrderMapper orderMapper = mock(OrderMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+
+    assertThrows(NullPointerException.class, () -> ordersService.saveOrder(null));
+
+    verify(ordersRepository, never()).save(any());
+    verify(usersRepository, never()).findById(any());
+    verify(componentsRepository, never()).findByIdWithLock(anyLong());
+  }
+
+  @Test
+  public void testCheckoutCartAsLoggedIn() {
+    OrdersRepository ordersRepository = mock(OrdersRepository.class);
+    OrderMapper orderMapper = mock(OrderMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    Principal principal = mock(Principal.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+
+    User user = new User("user1", "test", "userTest1", "c/testaddress",
+        "testuser1@example.com", passwordEncoder.encode("pass"), "REGISTERED_USER");
+
+    Component component = new Component("AMD Ryzen 7 7800X3D", "8 núcleos y 16 hilos ideales para gaming",
+        ComponentType.CPU, "AMD", BigDecimal.valueOf(350.00), 5);
+    component.setId(1L);
+
+    Cart cart = new Cart(user);
+    user.setCart(cart);
+    cart.addItem(new CartItem(cart, component, 2));
+
+    when(principal.getName()).thenReturn("1");
+    when(usersRepository.findById(1L)).thenReturn(Optional.of(user));
+    when(componentsRepository.findByIdWithLock(1L)).thenReturn(Optional.of(component));
+    when(ordersRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    Order order = assertDoesNotThrow(() -> ordersService.saveOrder(principal));
+
+    assertEquals("userTest1", order.getUserUsername());
+    assertEquals(0, BigDecimal.valueOf(700.00).compareTo(order.getTotalPrice()));
+    assertEquals("c/testaddress", order.getShippingAddress());
+    assertEquals(OrderStatus.FINISHED, order.getStatus());
+    assertEquals(1, order.getItems().size());
+    assertEquals("AMD Ryzen 7 7800X3D", order.getItems().get(0).getComponentName());
+    assertEquals(2, order.getItems().get(0).getQuantity());
+    assertEquals(0, BigDecimal.valueOf(350.00).compareTo(order.getItems().get(0).getUnitPriceAtPurchase()));
+    assertEquals(3, component.getStock());
+
+    verify(usersRepository).findById(1L);
+    verify(ordersRepository).save(any(Order.class));
+    verify(componentsRepository).findByIdWithLock(1L);
+  }
+
+  @Test
+  public void testCheckoutCartWithInsufficientStock() {
+    OrdersRepository ordersRepository = mock(OrdersRepository.class);
+    OrderMapper orderMapper = mock(OrderMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    Principal principal = mock(Principal.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+
+    User user = new User("user1", "test", "userTest1", "c/testaddress",
+        "testuser1@example.com", passwordEncoder.encode("pass"), "REGISTERED_USER");
+
+    Component component = new Component("AMD Ryzen 7 7800X3D", "8 núcleos y 16 hilos ideales para gaming",
+        ComponentType.CPU, "AMD", BigDecimal.valueOf(350.00), 5);
+    component.setId(1L);
+
+    Cart cart = new Cart(user);
+    user.setCart(cart);
+    cart.addItem(new CartItem(cart, component, 10));
+
+    when(principal.getName()).thenReturn("1");
+    when(usersRepository.findById(1L)).thenReturn(Optional.of(user));
+    when(componentsRepository.findByIdWithLock(1L)).thenReturn(Optional.of(component));
+
+    assertThrows(ResponseStatusException.class, () -> ordersService.saveOrder(principal));
+
+    verify(usersRepository).findById(1L);
+    verify(componentsRepository).findByIdWithLock(1L);
+    verify(ordersRepository, never()).save(any());
+    assertEquals(5, component.getStock());
+  }
+
+  @Test
+  public void testCheckoutEmptyCart() {
+    OrdersRepository ordersRepository = mock(OrdersRepository.class);
+    OrderMapper orderMapper = mock(OrderMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    Principal principal = mock(Principal.class);
+
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+
+    User user = new User("admin", "test", "adminTest1", "c/testaddress",
+        "testadmin1@example.com", passwordEncoder.encode("adminpass"), "REGISTERED_USER");
+
+    Cart cart = new Cart(user);
+    user.setCart(cart);
+
+    when(principal.getName()).thenReturn("1");
+    when(usersRepository.findById(1L)).thenReturn(Optional.of(user));
+
+    assertThrows(ResponseStatusException.class, () -> ordersService.saveOrder(principal));
+
+    verify(usersRepository).findById(1L);
+    verify(ordersRepository, never()).save(any());
+    verify(componentsRepository, never()).findByIdWithLock(anyLong());
+  }
+
+  @Test
+  public void testCheckoutNullCart() {
+    OrdersRepository ordersRepository = mock(OrdersRepository.class);
+    OrderMapper orderMapper = mock(OrderMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    Principal principal = mock(Principal.class);
+
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+
+    User user = new User("admin", "test", "adminTest1", "c/testaddress",
+        "testadmin1@example.com", passwordEncoder.encode("adminpass"), "REGISTERED_USER");
+
+    when(principal.getName()).thenReturn("1");
+    when(usersRepository.findById(1L)).thenReturn(Optional.of(user));
+
+    assertThrows(ResponseStatusException.class, () -> ordersService.saveOrder(principal));
+
+    verify(usersRepository).findById(1L);
+    verify(ordersRepository, never()).save(any());
+    verify(componentsRepository, never()).findByIdWithLock(anyLong());
+  }
+
+  @Test
+  public void testCheckItemsAvailabilityWithValidStockComponents() {
+    OrdersRepository ordersRepository = mock(OrdersRepository.class);
+    OrderMapper orderMapper = mock(OrderMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+
+    User user = new User("user1", "test", "userTest1", "c/testaddress",
+        "testuser1@example.com", passwordEncoder.encode("pass"), "REGISTERED_USER");
+
+    Cart cart = new Cart(user);
+
+    Component component = new Component("AMD Ryzen 7 7800X3D", "8 núcleos y 16 hilos ideales para gaming",
+        ComponentType.CPU, "AMD", BigDecimal.valueOf(350.00), 5);
+
+    List<CartItem> cartItems = new ArrayList<>();
+    cartItems.add(new CartItem(cart, component, 1));
+
+    List<String> result = assertDoesNotThrow(() -> ordersService.checkItemsAvailability(cartItems));
+
+    assertTrue(result.isEmpty());
+  }
+
+  @Test
+  public void testCheckItemsAvailabilityWithInvalidStockComponents() {
+    OrdersRepository ordersRepository = mock(OrdersRepository.class);
+    OrderMapper orderMapper = mock(OrderMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+
+    User user = new User("user1", "test", "userTest1", "c/testaddress",
+        "testuser1@example.com", passwordEncoder.encode("pass"), "REGISTERED_USER");
+
+    Cart cart = new Cart(user);
+
+    Component component = new Component("AMD Ryzen 7 7800X3D", "8 núcleos y 16 hilos ideales para gaming",
+        ComponentType.CPU, "AMD", BigDecimal.valueOf(350.00), 5);
+
+    List<CartItem> cartItems = new ArrayList<>();
+    cartItems.add(new CartItem(cart, component, 100));
+
+    List<String> result = ordersService.checkItemsAvailability(cartItems);
+
+    assertTrue(result.contains("AMD Ryzen 7 7800X3D"));
+  }
+
+  @Test
+  public void testCheckItemsAvailabilityWithNullItemsList() {
+    OrdersRepository ordersRepository = mock(OrdersRepository.class);
+    OrderMapper orderMapper = mock(OrderMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+
+    assertThrows(NullPointerException.class, () -> ordersService.checkItemsAvailability(null));
+  }
+
+  @Test
+  public void testConvertFromCartItemToOrderItem() {
+    OrdersRepository ordersRepository = mock(OrdersRepository.class);
+    OrderMapper orderMapper = mock(OrderMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+
+    Component component = new Component("AMD Ryzen 7 7800X3D", "8 núcleos y 16 hilos ideales para gaming",
+        ComponentType.CPU, "AMD", BigDecimal.valueOf(350.00), 5);
+
+    CartItem cartItem = new CartItem(new Cart(), component, 2);
+    cartItem.setId(2L);
+
+    OrderItem orderItem = assertDoesNotThrow(() -> ordersService.convertFromCartItemToOrderItem(cartItem));
+
+    assertEquals("AMD Ryzen 7 7800X3D", orderItem.getComponentName());
+    assertEquals(2, orderItem.getQuantity());
+    assertEquals(0, BigDecimal.valueOf(350.00).compareTo(orderItem.getUnitPriceAtPurchase()));
   }
 }

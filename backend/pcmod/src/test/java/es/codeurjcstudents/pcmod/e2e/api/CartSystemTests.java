@@ -391,5 +391,144 @@ public class CartSystemTests {
       .then().statusCode(400).contentType(ContentType.JSON)
       .body("message", equalTo("Cantidad inválida. Debe ser mayor que cero."));
   }
+
+  @Test 
+  public void checkoutAsNoLoggedIn() {
+    given()
+      .when().post("cart/checkout")
+      .then().statusCode(401).contentType(ContentType.JSON)
+      .body("error", equalTo("Unauthorized"));
+  }
+
+  @Test 
+  public void checkoutAsLoggedInWithCartAndProducts() {
+    String authToken = given()
+    .header("Content-Type", "application/json")
+    .body("""
+        {
+            "username": "user@example.com",
+            "password": "userpass"
+        }
+        """)
+    .when().post("auth/login")
+    .then().statusCode(200).contentType(ContentType.JSON)
+    .extract().cookie("AuthToken");
+
+    given()
+      .cookie("AuthToken", authToken)
+      .when().post("cart/checkout")
+      .then().statusCode(201).contentType(ContentType.JSON)
+      .body("id", equalTo(3))
+      .body("status", equalTo("FINISHED"))
+      .body("totalPrice", equalTo(659.99F))
+      .body("shippingAddress", equalTo("c/example_address 1"))
+      .body("userUsername", equalTo("user_example"))
+      .body("items", hasSize(2))
+      // Specific product checks
+      .body("items[0].id", equalTo(3))
+      .body("items[0].componentName", equalTo("Seagate BarraCuda 3.5"))
+      .body("items[0].quantity", equalTo(1))
+      .body("items[0].unitPriceAtPurchase", equalTo(121.99F));
+
+    given()
+      .cookie("AuthToken", authToken)
+      .when().get("orders/")
+      .then().statusCode(200).contentType(ContentType.JSON)
+      .body("numberOfElements", equalTo(2));
+  }
+
+  @Test 
+  public void checkoutWithCartAndProductsWithInsufficientStock() {
+    String authToken = given()
+    .header("Content-Type", "application/json")
+    .body("""
+        {
+            "username": "user@example.com",
+            "password": "userpass"
+        }
+        """)
+    .when().post("auth/login")
+    .then().statusCode(200).contentType(ContentType.JSON)
+    .extract().cookie("AuthToken");
+
+    given()
+      .cookie("AuthToken", authToken)
+      .header("Content-Type", "application/json")
+      .body(100)
+      .when().post("cart/items/1")
+      .then().statusCode(200).contentType(ContentType.JSON);
+
+    given()
+      .cookie("AuthToken", authToken)
+      .when().post("cart/checkout")
+      .then().statusCode(409).contentType(ContentType.JSON)
+      .body("message", equalTo("No hay stock suficiente de los siguientes productos:\n• AMD Ryzen 7 7800X3D"));
+
+    given()
+      .cookie("AuthToken", authToken)
+      .when().get("orders/")
+      .then().statusCode(200).contentType(ContentType.JSON)
+      .body("numberOfElements", equalTo(1));
+  }
+
+  @Test 
+  public void checkoutWithEmptyCart() {
+    String authToken = given()
+    .header("Content-Type", "application/json")
+    .body("""
+        {
+            "username": "admin@example.com",
+            "password": "adminpass"
+        }
+        """)
+    .when().post("auth/login")
+    .then().statusCode(200).contentType(ContentType.JSON)
+    .extract().cookie("AuthToken");
+
+    given()
+      .cookie("AuthToken", authToken)
+      .header("Content-Type", "application/json")
+      .when().get("cart/")
+      .then().statusCode(200).contentType(ContentType.JSON);
+
+    given()
+      .cookie("AuthToken", authToken)
+      .when().post("cart/checkout")
+      .then().statusCode(400).contentType(ContentType.JSON)
+      .body("message", equalTo("El carro de compra está vacío"));
+
+    given()
+      .cookie("AuthToken", authToken)
+      .when().get("orders/")
+      .then().statusCode(200).contentType(ContentType.JSON)
+      .body("numberOfElements", equalTo(1));
+  }
+
+  @Test 
+  public void checkoutWithNullCart() {
+    String authToken = given()
+    .header("Content-Type", "application/json")
+    .body("""
+        {
+            "username": "admin@example.com",
+            "password": "adminpass"
+        }
+        """)
+    .when().post("auth/login")
+    .then().statusCode(200).contentType(ContentType.JSON)
+    .extract().cookie("AuthToken");
+
+    given()
+      .cookie("AuthToken", authToken)
+      .when().post("cart/checkout")
+      .then().statusCode(400).contentType(ContentType.JSON)
+      .body("message", equalTo("El carro de compra está vacío"));
+
+    given()
+      .cookie("AuthToken", authToken)
+      .when().get("orders/")
+      .then().statusCode(200).contentType(ContentType.JSON)
+      .body("numberOfElements", equalTo(1));
+  }
   
 }

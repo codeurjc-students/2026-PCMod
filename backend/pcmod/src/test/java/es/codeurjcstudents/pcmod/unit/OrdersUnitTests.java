@@ -28,7 +28,9 @@ import es.codeurjcstudents.pcmod.dto.OrderMapper;
 import es.codeurjcstudents.pcmod.enums.OrderStatus;
 import es.codeurjcstudents.pcmod.model.Order;
 import es.codeurjcstudents.pcmod.model.User;
+import es.codeurjcstudents.pcmod.repository.ComponentsRepository;
 import es.codeurjcstudents.pcmod.repository.OrdersRepository;
+import es.codeurjcstudents.pcmod.repository.UsersRepository;
 import es.codeurjcstudents.pcmod.service.OrdersService;
 
 @Tag("server-unit")
@@ -40,7 +42,9 @@ public class OrdersUnitTests {
   public void testOrdersByUserLoad() {
     OrdersRepository ordersRepository = mock(OrdersRepository.class);
     OrderMapper orderMapper = mock(OrderMapper.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
     Pageable pageable = mock(Pageable.class);
 
     List<Order> orderList = Arrays.asList(new Order(), new Order());
@@ -57,7 +61,9 @@ public class OrdersUnitTests {
   public void testInexistentOrderLoad() {
     OrdersRepository ordersRepository = mock(OrdersRepository.class);
     OrderMapper orderMapper = mock(OrderMapper.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
 
     when(ordersRepository.findById(any())).thenReturn(Optional.empty());
 
@@ -69,7 +75,9 @@ public class OrdersUnitTests {
   public void testOrderLoad() {
     OrdersRepository ordersRepository = mock(OrdersRepository.class);
     OrderMapper orderMapper = mock(OrderMapper.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
     passwordEncoder.encode("pass"), "REGISTERED_USER");
@@ -88,7 +96,9 @@ public class OrdersUnitTests {
   public void testInexistentOrderIsOwner() {
     OrdersRepository ordersRepository = mock(OrdersRepository.class);
     OrderMapper orderMapper = mock(OrderMapper.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
 
     when(ordersRepository.findById(any())).thenReturn(Optional.empty());
 
@@ -100,7 +110,9 @@ public class OrdersUnitTests {
   public void testOrderIsOwner() {
     OrdersRepository ordersRepository = mock(OrdersRepository.class);
     OrderMapper orderMapper = mock(OrderMapper.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
     passwordEncoder.encode("pass"), "REGISTERED_USER");
@@ -118,7 +130,9 @@ public class OrdersUnitTests {
   public void testOrderIsNotOwner() {
     OrdersRepository ordersRepository = mock(OrdersRepository.class);
     OrderMapper orderMapper = mock(OrderMapper.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
     passwordEncoder.encode("pass"), "REGISTERED_USER");

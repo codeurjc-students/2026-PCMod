@@ -244,4 +244,48 @@ public class CartSystemTests {
     String updatedCartItemPrice = driver.findElement(By.id("cartItem-price-" + cartItemId)).getText();
     assertThat(updatedCartItemPrice).isEqualTo("700.00 €");
   }
+
+  @Test
+  public void completePurchaseTest() {
+
+    driver.get("http://localhost:5173/cart");
+
+    Long cartItemId = getCartItemId("Seagate BarraCuda 3.5");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("delete-from-cart-button-" + cartItemId)));
+    scrollToAndClick(By.id("delete-from-cart-button-" + cartItemId));
+
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("go-to-payment-button")));
+    scrollToAndClick(By.id("go-to-payment-button"));
+
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("empty-cart")));
+    String emptyCart = driver.findElement(By.id("empty-cart")).getText();
+    assertThat(emptyCart).isEqualTo("No ha añadido productos al carro de compra todavía.");
+
+    driver.get("http://localhost:5173/me");
+    
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("order-3-title")));
+    String purchaseTitle = driver.findElement(By.id("order-3-title")).getText();
+    assertThat(purchaseTitle).contains("Pedido #3-");
+  }
+
+  @Test
+  public void completePurchaseWithInsufficientStockTest() {
+
+    driver.get("http://localhost:5173/cart");
+
+    Long cartItemId = getCartItemId("Seagate BarraCuda 3.5");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("quantity-button-plus-" + cartItemId)));
+    scrollToAndClick(By.id("quantity-button-plus-" + cartItemId));
+    wait.until(ExpectedConditions.textToBe(By.id("cartItem-quantity-value-" + cartItemId), "2"));
+
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("go-to-payment-button")));
+    scrollToAndClick(By.id("go-to-payment-button"));
+
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("cartItem-name-" + cartItemId)));
+    String cartItemName = driver.findElement(By.id("cartItem-name-" + cartItemId)).getText();
+    assertThat(cartItemName).isEqualTo("Seagate BarraCuda 3.5");
+    assertThat(driver.findElements(By.id("empty-cart"))).isEmpty();
+
+  }
+
 }

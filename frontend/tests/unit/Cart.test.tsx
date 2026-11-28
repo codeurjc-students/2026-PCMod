@@ -4,7 +4,7 @@ import "@testing-library/jest-dom";
 import { createRoutesStub } from "react-router";
 import { useUserStore } from "~/stores/user-store";
 import Cart, { clientLoader } from "~/routes/cart";
-import { addToCart, clearCart, getCart, removeFromCart } from "~/services/cart-service";
+import { checkoutCart, clearCart, getCart, removeFromCart } from "~/services/cart-service";
 import userEvent from "@testing-library/user-event";
 import { reqIsLogged } from "~/services/users-service";
 
@@ -55,7 +55,8 @@ vi.mock("~/services/cart-service", () => ({
   clearCart: vi.fn(),
   removeFromCart: vi.fn(),
   addToCart: vi.fn(),
-  updateCartItem: vi.fn()
+  updateCartItem: vi.fn(),
+  checkoutCart: vi.fn()
 }));
 
 vi.mock("~/services/users-service", () => ({
@@ -164,7 +165,6 @@ describe("Cart", () => {
   it("updates the quantity of a product in the cart (multiple unit)", async () => {
     const user = userEvent.setup();
 
-    vi.mocked(addToCart).mockResolvedValue();
     vi.mocked(reqIsLogged).mockResolvedValue(userWithCartProductsAccount);
     vi.mocked(getCart).mockResolvedValue({ id: 1, items: [cartItem1] });
     useUserStore.setState({ user: userWithCartProductsAccount });
@@ -194,7 +194,6 @@ describe("Cart", () => {
   it("updates the quantity of a product in the cart (one unit)", async () => {
     const user = userEvent.setup();
 
-    vi.mocked(addToCart).mockResolvedValue();
     vi.mocked(reqIsLogged).mockResolvedValue(userWithCartProductsAccount);
     vi.mocked(getCart).mockResolvedValue({ id: 1, items: [{ ...cartItem1, quantity: 2 }] });
     useUserStore.setState({ user: userWithCartProductsAccount });
@@ -218,6 +217,65 @@ describe("Cart", () => {
     await waitFor(() => {
       expect(screen.getByText(component1.name)).toBeInTheDocument();
       expect(document.getElementById(`cartItem-quantity-value-${cartItem1.id}`)!.textContent).toBe("1");
+    });
+  });
+
+  it("completes a purchase", async () => {
+    const user = userEvent.setup();
+
+    vi.mocked(reqIsLogged).mockResolvedValue(userWithCartProductsAccount);
+    vi.mocked(getCart)
+      .mockResolvedValueOnce({ id: 1, items: [{ ...cartItem1, quantity: 1 }] })
+      .mockResolvedValueOnce({ id: 1, items: [] });
+    vi.mocked(checkoutCart).mockResolvedValue({ orderId: 1 });
+    vi.mocked(clearCart).mockResolvedValue();
+    
+    useUserStore.setState({ user: userWithCartProductsAccount });
+
+    const RouterStub = createRoutesStub([
+      { path: "/cart", Component: Cart, loader: clientLoader },
+    ]);
+
+    render(<RouterStub initialEntries={["/cart"]} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Resumen del carro de compra:")).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /Finalizar compra/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByText("Seagate BarraCuda 3.5")).not.toBeInTheDocument();
+      expect(screen.getByText("No ha añadido productos al carro de compra todavía.")).toBeInTheDocument();
+    });
+  });
+
+  it("shows an error when attempting a purchase with insufficient stock", async () => {
+    const user = userEvent.setup();
+
+    vi.mocked(reqIsLogged).mockResolvedValue(userWithCartProductsAccount);
+    vi.mocked(getCart).mockResolvedValue({ id: 1, items: [cartItem1] });
+    vi.mocked(checkoutCart).mockRejectedValue(new Error("No hay stock suficiente de los siguientes productos:\n• Seagate BarraCuda 3.5"));
+
+    useUserStore.setState({ user: userWithCartProductsAccount });
+
+    const RouterStub = createRoutesStub([
+      { path: "/cart", Component: Cart, loader: clientLoader },
+    ]);
+
+    render(<RouterStub initialEntries={["/cart"]} />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Resumen del carro de compra:")).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: /Finalizar compra/i }));
+
+    await waitFor(() => {
+      expect(checkoutCart).toHaveBeenCalledOnce();
+      expect(screen.getByText(/No hay stock suficiente de los siguientes productos:/i)).toBeInTheDocument();
+      expect(screen.getByText(/• Seagate BarraCuda 3.5/i)).toBeInTheDocument();
+      expect(screen.queryByText("No ha añadido productos al carro de compra todavía.")).not.toBeInTheDocument();
     });
   });
 
