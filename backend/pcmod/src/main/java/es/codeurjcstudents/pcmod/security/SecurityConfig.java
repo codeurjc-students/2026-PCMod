@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import es.codeurjcstudents.pcmod.security.jwt.ForbiddenHandlerJwt;
 import es.codeurjcstudents.pcmod.security.jwt.JwtRequestFilter;
 import es.codeurjcstudents.pcmod.security.jwt.JwtTokenProvider;
 import es.codeurjcstudents.pcmod.security.jwt.UnauthorizedHandlerJwt;
@@ -31,6 +32,9 @@ public class SecurityConfig {
 
   @Autowired
   private UnauthorizedHandlerJwt unauthorizedHandlerJwt;
+
+  @Autowired
+  private ForbiddenHandlerJwt forbiddenHandlerJwt;
 
   @Bean
   public PasswordEncoder passwordEncoder() {
@@ -56,7 +60,9 @@ public class SecurityConfig {
     http.authenticationProvider(authenticationProvider());
 
     http.securityMatcher("/api/**")
-        .exceptionHandling(handling -> handling.authenticationEntryPoint(unauthorizedHandlerJwt));
+        .exceptionHandling(handling -> handling
+            .authenticationEntryPoint(unauthorizedHandlerJwt)
+            .accessDeniedHandler(forbiddenHandlerJwt));
 
     http.authorizeHttpRequests(authorize -> authorize
         .requestMatchers(HttpMethod.POST, "/api/v1/components/*/reviews/").hasRole("REGISTERED_USER")

@@ -66,7 +66,7 @@ public class UsersSystemTests {
         .then().statusCode(401).contentType(ContentType.JSON)
         .body("error", equalTo("Unauthorized"))
         .body("status", equalTo(401))
-        .body("message", equalTo("message: Bad credentials, path: /api/v1/auth/login"));
+        .body("message", equalTo("Inicie sesión para continuar."));
   }
 
   @Test
@@ -517,7 +517,7 @@ public class UsersSystemTests {
         .multiPart("imageFile", "user.png", updatedImage, "image/png")
         .when().put("users/2/image")
         .then().statusCode(403).contentType(ContentType.JSON)
-        .body("message", equalTo("Forbidden"));
+        .body("error", equalTo("Forbidden"));
   }
 
   @Test
