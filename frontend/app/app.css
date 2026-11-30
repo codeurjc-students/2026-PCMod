@@ -2059,3 +2059,93 @@ body {
     margin: 0 0 0.75rem;
   }
 }
+
+/* Error Page */
+
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: calc(100vh - 76px - 100px);
+  padding: 3rem 1.5rem;
+  box-sizing: border-box;
+  background-color: var(--color-page);
+  font-family: var(--font-sans);
+  text-align: center;
+}
+
+.error-code {
+  margin: 0 0 1rem;
+  color: var(--color-principal);
+  font-size: 3em;
+  font-weight: 1000;
+  line-height: 1;
+  letter-spacing: -0.08em;
+}
+
+.error-message {
+  max-width: 700px;
+  margin: 0 0 2rem;
+  color: var(--color-ink);
+  font-size: 1.5em;
+  font-weight: 1000;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.error-container .pcmod-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.75rem 1.5rem !important;
+  color: #ffffff;
+  background-color: var(--color-principal);
+  border: none;
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  font-size: 1.1rem !important;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.error-container .pcmod-button:hover,
+.error-container .pcmod-button:focus-visible {
+  color: #ffffff;
+  background-color: var(--color-brand-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgb(84 37 20 / 15%);
+}
+
+.error-container .pcmod-button:focus-visible {
+  outline: 3px solid rgb(249 94 0 / 30%);
+  outline-offset: 3px;
+}
+
+.error-container .pcmod-button:active {
+  transform: translateY(0);
+}
+
+@media (max-width: 480px) {
+  .error-container {
+    min-height: calc(100vh - 76px - 100px);
+    padding: 2rem 1rem;
+  }
+
+  .error-code {
+    margin-bottom: 0.75rem;
+  }
+
+  .error-message {
+    margin-bottom: 1.5rem;
+  }
+
+  .error-container .pcmod-button {
+    width: 100%;
+    max-width: 320px;
+  }
+}

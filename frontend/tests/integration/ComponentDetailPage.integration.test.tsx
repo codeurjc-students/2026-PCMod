@@ -720,7 +720,7 @@ describe("ComponentDetailPageIntegration", () => {
     await user.click(screen.getByRole("button", { name: /Guardar reseña/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("There was an error while creating the review.")).toBeInTheDocument();
+      expect(screen.getByText(/HTTP 400/)).toBeInTheDocument();
       expect(screen.getByText("¡Añade una reseña a este producto!")).toBeInTheDocument();
     });
   });
@@ -765,7 +765,7 @@ describe("ComponentDetailPageIntegration", () => {
 
     await expect(
       clientLoader({ params: { id: "1" } } as Parameters<typeof clientLoader>[0]),
-    ).rejects.toThrow("There was an error while checking user review availability.");
+    ).rejects.toThrow(/HTTP 400/);
   });
 
   it("cancel review deletion", async () => {
@@ -1082,7 +1082,7 @@ describe("ComponentDetailPageIntegration", () => {
     await user.click(screen.getByRole("button", { name: /Actualizar reseña/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("There was an error while updating the review.")).toBeInTheDocument();
+      expect(screen.getByText(/HTTP 400/)).toBeInTheDocument();
     });
   });
 

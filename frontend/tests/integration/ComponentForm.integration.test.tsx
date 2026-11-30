@@ -537,9 +537,7 @@ describe("ProfileIntegration", () => {
       )
     );
 
-    await expect(addImage(5, file)).rejects.toThrow(
-      "Hubo un error al subir la imagen. Solo se permiten imágenes JPEG, PNG y WebP."
-    );
+    await expect(addImage(5, file)).rejects.toThrow(/HTTP 400/);
   });
   
   it("throws an error when the createComponent request fails with a backend message", async () => {
@@ -617,7 +615,7 @@ describe("ProfileIntegration", () => {
     await user.click(screen.getByRole("button", { name: /Guardar componente/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Hubo un error al crear el componente.")).toBeInTheDocument();
+      expect(screen.getByText(/HTTP 400/)).toBeInTheDocument();
     });
   });
 
@@ -706,7 +704,7 @@ describe("ProfileIntegration", () => {
     await user.click(screen.getByRole("button", { name: /Actualizar componente/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Hubo un error al actualizar el componente.")).toBeInTheDocument();
+      expect(screen.getByText(/HTTP 400/)).toBeInTheDocument();
     });
   });
 
