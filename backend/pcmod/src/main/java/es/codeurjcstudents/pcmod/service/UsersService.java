@@ -9,6 +9,8 @@ import java.util.Optional;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -61,6 +63,11 @@ public class UsersService {
     } else {
       return new ClassPathResource("/sample_images/empty-profile-image.jpg");
     }
+  }
+
+  @PreAuthorize("hasRole('ADMIN')")
+  public Page<User> findAll(Pageable pageable) {
+    return userRepository.findAll(pageable);
   }
 
   public User register(User user, String rawPassword) {

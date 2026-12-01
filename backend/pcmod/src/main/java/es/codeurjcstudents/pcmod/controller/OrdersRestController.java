@@ -38,4 +38,9 @@ public class OrdersRestController {
     Order order = ordersService.getOrder(id);
     return ResponseEntity.ok(ordersService.toDTO(order));
   }
+
+  @GetMapping("/all")
+  public Page<OrderDTO> getAllOrders(Pageable pageable) {
+    return ordersService.findAll(pageable).map(order -> ordersService.toDTO(order));
+  }
 }

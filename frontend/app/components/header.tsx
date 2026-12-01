@@ -55,7 +55,7 @@ export default function Header() {
                   {user.roles?.includes("ADMIN") && (
                     <>
                       <Dropdown.Divider />
-                      <Dropdown.Item as={Link} id="administration-option" className="menu-option" to="/admin">
+                      <Dropdown.Item as={Link} id="administration-option" className="menu-option" to={`/admin`}>
                         <ShieldLock /> Administración
                       </Dropdown.Item>
                     </>

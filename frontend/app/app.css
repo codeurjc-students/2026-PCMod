@@ -2149,3 +2149,242 @@ body {
     max-width: 320px;
   }
 }
+
+/* Admin Dashboard */
+
+.main:has(.purchases-header, .users-header) {
+  padding-top: clamp(2rem, 4vw, 3.5rem);
+}
+
+.main:has(.purchases-header, .users-header) .container {
+  max-width: 1080px;
+}
+
+.purchases-header,
+.users-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 2px solid var(--color-line);
+}
+
+.purchases-header h2,
+.users-header h2 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  font-weight: 700;
+}
+
+.purchases-header svg,
+.users-header svg {
+  flex-shrink: 0;
+  width: 1.65rem;
+  height: 1.65rem;
+  color: var(--color-principal);
+}
+
+.purchases-title,
+.users-title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  font-weight: 700;
+}
+
+.purchases-list,
+.users-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-bottom: 3.5rem;
+}
+
+.purchases-cards,
+.users-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  min-width: 0;
+  padding: 1.25rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgb(84 37 20 / 7%);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.user-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 65px;
+}
+
+.user-image img {
+  display: block;
+  width: 65px;
+  height: 65px;
+  padding: 3px;
+  object-fit: cover;
+  background-color: #fffaf6;
+  border: 2px solid var(--color-line);
+  border-radius: 50%;
+}
+
+.user-information {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.user-information h3 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.user-information h4 {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.purchases-cards .order-card {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.load-more-users-container,
+.load-more-purchases-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+}
+
+.load-more-users-container .pcmod-button,
+.load-more-purchases-container .pcmod-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-width: 210px;
+}
+
+.load-more-users-container .pcmod-button svg,
+.load-more-purchases-container .pcmod-button svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.load-more-users-container p,
+.load-more-purchases-container p {
+  margin: 0;
+  color: var(--color-brand-dark);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.no-users,
+.no-purchases {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+  margin: 0;
+  padding: 2rem;
+  color: var(--color-muted);
+  background-color: var(--color-surface);
+  border: 1px dashed var(--color-line);
+  border-radius: 10px;
+  font-size: 1rem;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .purchases-cards,
+  .users-cards {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .purchases-list,
+  .users-list {
+    margin-bottom: 2.5rem;
+  }
+
+  .user-card {
+    padding: 1.1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .main:has(.purchases-header, .users-header) {
+    padding: 2rem 0.75rem;
+  }
+
+  .purchases-header,
+  .users-header {
+    gap: 0.65rem;
+  }
+
+  .purchases-header svg,
+  .users-header svg {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+
+  .user-card {
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 1rem;
+  }
+
+  .user-image {
+    flex-basis: 52px;
+  }
+
+  .user-image img {
+    width: 52px;
+    height: 52px;
+  }
+
+  .user-information h3 {
+    font-size: 0.9rem;
+  }
+
+  .user-information h4 {
+    font-size: 0.78rem;
+  }
+
+  .load-more-users-container .pcmod-button,
+  .load-more-purchases-container .pcmod-button {
+    width: 100%;
+    max-width: 320px;
+  }
+}

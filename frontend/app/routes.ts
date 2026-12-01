@@ -12,5 +12,6 @@ export default [
     route("/components/:id/update", "routes/components-update.tsx"),
     route("/orders/:id", "routes/detail-order.tsx"),
     route("/cart", "routes/cart.tsx"),
+    route("/admin", "routes/admin-dashboard.tsx"),
   ]),
 ] satisfies RouteConfig;

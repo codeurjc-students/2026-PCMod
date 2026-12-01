@@ -93,6 +93,25 @@ public class OrdersUnitTests {
   }
 
   @Test
+  public void testOrdersLoad() {
+    OrdersRepository ordersRepository = mock(OrdersRepository.class);
+    OrderMapper orderMapper = mock(OrderMapper.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+    Pageable pageable = mock(Pageable.class);
+
+    List<Order> orderList = Arrays.asList(new Order(), new Order());
+    Page<Order> expectedPage = new PageImpl<>(orderList);
+    when(ordersRepository.findAll(pageable)).thenReturn(expectedPage);
+
+    Page<Order> actualPage = ordersService.findAll(pageable);
+
+    assertEquals(expectedPage, actualPage);
+    verify(ordersRepository).findAll(pageable);
+  }
+
+  @Test
   public void testInexistentOrderIsOwner() {
     OrdersRepository ordersRepository = mock(OrdersRepository.class);
     OrderMapper orderMapper = mock(OrderMapper.class);

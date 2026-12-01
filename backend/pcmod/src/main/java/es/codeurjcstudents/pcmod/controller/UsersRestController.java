@@ -10,6 +10,8 @@ import static org.springframework.web.servlet.support.ServletUriComponentsBuilde
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
@@ -80,6 +82,11 @@ public class UsersRestController {
     MediaType mediaType = MediaTypeFactory.getMediaType(imageFile).orElse(MediaType.IMAGE_JPEG);
 
     return ResponseEntity.ok().contentType(mediaType).body(imageFile);
+  }
+
+  @GetMapping("/all")
+  public Page<UserDTO> getAllUsers(Pageable pageable) {
+    return usersService.findAll(pageable).map(user -> userMapper.toDTO(user));
   }
 
   @RequestMapping(value = "/{id}/image", method = { RequestMethod.POST, RequestMethod.PUT })
