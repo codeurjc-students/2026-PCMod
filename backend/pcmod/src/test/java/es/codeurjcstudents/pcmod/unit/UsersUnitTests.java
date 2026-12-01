@@ -96,7 +96,7 @@ public class UsersUnitTests {
   }
 
   @Test
-  public void testComponentsLoad() {
+  public void testUsersLoad() {
     UsersRepository usersRepository = mock(UsersRepository.class);
     UsersService usersService = new UsersService(usersRepository, null, null, null);
     Pageable pageable = mock(Pageable.class);
