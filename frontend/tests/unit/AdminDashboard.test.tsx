@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { createRoutesStub } from "react-router";
 import AdminDashboard, { clientLoader } from "~/routes/admin-dashboard";
 import { getOrders } from "~/services/orders-service";
-import { getUsers } from "~/services/users-service";
+import { deleteUser, getUsers } from "~/services/users-service";
 
 vi.mock("~/services/orders-service", () => ({
   getOrders: vi.fn(),
@@ -13,6 +13,7 @@ vi.mock("~/services/orders-service", () => ({
 
 vi.mock("~/services/users-service", () => ({
   getUsers: vi.fn(),
+  deleteUser: vi.fn(),
 }));
 
 const firstOrder = {
@@ -79,6 +80,7 @@ describe("AdminDashboardPage", () => {
       expect(screen.getAllByText(/Pedido #1/i).length).toBeGreaterThan(0);
       expect(screen.getByText("Listado de usuarios:")).toBeInTheDocument();
       expect(screen.getAllByText(/Usuario #1/i).length).toBeGreaterThan(0);
+      expect(document.getElementById("user-1-delete-button")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Cargar más compras/i })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /Cargar más usuarios/i })).not.toBeInTheDocument();
     });
@@ -251,6 +253,120 @@ describe("AdminDashboardPage", () => {
     expect(getOrders).toHaveBeenCalledTimes(1);
     expect(getUsers).toHaveBeenCalledTimes(1);
     expect(result).toEqual({ purchaseItems: [firstOrder], purchaseHasNext: false, userItems: [firstUser], userHasNext: false });
+
+  });
+
+  it("deletes a user when clicking the delete button", async () => {
+
+    const user = userEvent.setup();
+    let users = [firstUser];
+
+    const RouterStub = createRoutesStub([
+      {
+        path: "/admin",
+        Component: AdminDashboard,
+        loader: () => ({
+          userItems: users,
+          userHasNext: false,
+          purchaseItems: [],
+          purchaseHasNext: false,
+        }),
+      },
+    ]);
+
+    render(<RouterStub initialEntries={["/admin"]} />);
+
+    vi.mocked(deleteUser).mockImplementation(async () => {
+      users = users.filter((user) => user.id !== firstUser.id);
+    });
+
+    await waitFor(() => {
+      expect(document.getElementById("user-1-delete-button")).toBeInTheDocument();
+    });
+    await user.click(document.getElementById("user-1-delete-button")!);
+
+    expect(await screen.findByText("¿Está seguro de que desea borrar la cuenta de @sampleUsername?")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Cancelar/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Eliminar cuenta/ })).toBeInTheDocument();
+
+    await user.click(await screen.findByRole("button", { name: /Eliminar cuenta/ }));
+
+    await waitFor(() => {
+      expect(deleteUser).toHaveBeenCalledWith(firstUser.id);
+      expect(screen.queryByText(/Usuario #1/i)).not.toBeInTheDocument();
+    });
+
+  });
+
+  it("cancel user account deletion", async () => {
+    
+    const user = userEvent.setup();
+    const RouterStub = createRoutesStub([
+      {
+        path: "/admin",
+        Component: AdminDashboard,
+        loader: () => ({
+          userItems: [firstUser],
+          userHasNext: false,
+          purchaseItems: [],
+          purchaseHasNext: false,
+        }),
+      },
+    ]);
+
+    render(<RouterStub initialEntries={["/admin"]} />);
+
+    await waitFor(() => {
+      expect(document.getElementById("user-1-delete-button")).toBeInTheDocument();
+    });
+    await user.click(document.getElementById("user-1-delete-button")!);
+    
+    expect(await screen.findByText("¿Está seguro de que desea borrar la cuenta de @sampleUsername?")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Cancelar/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Eliminar cuenta/ })).toBeInTheDocument();
+
+    await user.click(await screen.findByRole("button", { name: /Cancelar/ }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Usuario #1/i)).toBeInTheDocument();
+      expect(deleteUser).not.toHaveBeenCalled();
+    });
+
+  });
+
+  it("closes user account deletion modal with the close button", async () => {
+    
+    const user = userEvent.setup();
+    const RouterStub = createRoutesStub([
+      {
+        path: "/admin",
+        Component: AdminDashboard,
+        loader: () => ({
+          userItems: [firstUser],
+          userHasNext: false,
+          purchaseItems: [],
+          purchaseHasNext: false,
+        }),
+      },
+    ]);
+
+    render(<RouterStub initialEntries={["/admin"]} />);
+
+    await waitFor(() => {
+      expect(document.getElementById("user-1-delete-button")).toBeInTheDocument();
+    });
+    await user.click(document.getElementById("user-1-delete-button")!);
+    
+    expect(await screen.findByText("¿Está seguro de que desea borrar la cuenta de @sampleUsername?")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Cancelar/ })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Eliminar cuenta/ })).toBeInTheDocument();
+
+    await user.click(await screen.findByRole("button", { name: /Close/ }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Usuario #1/i)).toBeInTheDocument();
+      expect(deleteUser).not.toHaveBeenCalled();
+    });
 
   });
 });

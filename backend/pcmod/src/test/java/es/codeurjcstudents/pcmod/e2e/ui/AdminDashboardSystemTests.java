@@ -72,6 +72,22 @@ public class AdminDashboardSystemTests {
 
   }
 
+  private void registerUser(String name, String surname, String username, String address, String email,String password) {
+    driver.get("http://localhost:5173/register");
+
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("name")));
+    driver.findElement(By.id("name")).sendKeys(name);
+    driver.findElement(By.id("surname")).sendKeys(surname);
+    driver.findElement(By.id("username")).sendKeys(username);
+    driver.findElement(By.id("address")).sendKeys(address);
+    driver.findElement(By.id("email")).sendKeys(email);
+    driver.findElement(By.id("password")).sendKeys(password);
+
+    scrollToAndClick(By.name("register-button"));
+
+    wait.until(ExpectedConditions.urlToBe("http://localhost:5173/"));
+  }
+
   @Test
   public void AdminDashboardRenderTest() {
 
@@ -91,7 +107,76 @@ public class AdminDashboardSystemTests {
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("user-1-title")));
     String userTitle = driver.findElement(By.id("user-1-title")).getText();
     assertThat(userTitle).contains("Usuario #");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("user-1-delete-button")));
+    assertThat(driver.findElement(By.id("user-1-delete-button")).isDisplayed()).isTrue();
 
   }
-  
+
+  @Test
+  public void deleteUserTest() {
+    registerUser("delete_name", "delete_surname", "delete_username", "c/delete_test 1", "usertodelete@example.com", "Delete_Pass1");
+
+    login("admin@example.com", "adminpass");
+    driver.get("http://localhost:5173/admin");
+
+    WebElement userCard = wait.until(browser -> browser.findElements(By.cssSelector(".user-card")).stream()
+      .filter(card -> card.getText().contains("delete_username"))
+      .findFirst()
+      .orElse(null));
+    scrollToAndClick(By.id(userCard.findElement(By.cssSelector(".user-actions button")).getAttribute("id")));
+
+    WebElement deleteModal = wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".modal.show")));
+    assertThat(deleteModal.findElement(By.className("modal-title")).getText())
+        .isEqualTo("¿Está seguro de que desea borrar la cuenta de @delete_username?");
+
+    scrollToAndClick(By.cssSelector(".modal-footer .pcmod-danger-button"));
+
+    wait.until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector(".modal.show")));
+    wait.until(browser -> browser.findElements(By.cssSelector(".user-card")).stream()
+      .noneMatch(card -> card.getText().contains("delete_username")));
+  }
+
+  @Test
+  public void cancelUserAccountDeletionTest() {
+    login("admin@example.com", "adminpass");
+    driver.get("http://localhost:5173/admin");
+
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("user-1-delete-button")));
+    scrollToAndClick(By.id("user-1-delete-button"));
+
+    WebElement deleteModal = wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".modal.show")));
+    assertThat(deleteModal.findElement(By.className("modal-title")).getText())
+      .isEqualTo("¿Está seguro de que desea borrar la cuenta de @user_example?");
+    assertThat(deleteModal.findElement(By.className("modal-body")).getText())
+      .contains("Todos sus datos se perderán y no podrá recuperarlos.")
+      .contains("Esta acción no se puede deshacer.");
+
+    scrollToAndClick(By.cssSelector(".modal-footer .btn-secondary"));
+
+    wait.until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector(".modal.show")));
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("user-1-title")));
+    assertThat(driver.findElement(By.id("user-1-title")).getText()).contains("Usuario #1");
+  }
+
+  @Test
+  public void closeUserAccountDeletionModalWithCloseButtonTest() {
+    login("admin@example.com", "adminpass");
+    driver.get("http://localhost:5173/admin");
+
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("user-1-delete-button")));
+    scrollToAndClick(By.id("user-1-delete-button"));
+
+    WebElement deleteModal = wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".modal.show")));
+    assertThat(deleteModal.findElement(By.className("modal-title")).getText())
+        .isEqualTo("¿Está seguro de que desea borrar la cuenta de @user_example?");
+    assertThat(deleteModal.findElement(By.className("modal-body")).getText())
+        .contains("Todos sus datos se perderán y no podrá recuperarlos.")
+        .contains("Esta acción no se puede deshacer.");
+
+    scrollToAndClick(By.cssSelector(".modal-header .btn-close"));
+
+    wait.until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector(".modal.show")));
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("user-1-title")));
+    assertThat(driver.findElement(By.id("user-1-title")).getText()).contains("Usuario #1");
+  }
 }
