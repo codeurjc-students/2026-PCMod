@@ -199,42 +199,42 @@ public class UsersSystemTests {
 
     assertThat(driver.findElements(By.id("error-message"))).isEmpty();
 
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.name("name-title")));
-    assertThat(driver.findElement(By.name("name-title")).getText()).isEqualTo("Nombre:");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("name-title")));
+    assertThat(driver.findElement(By.id("name-title")).getText()).isEqualTo("Nombre:");
     assertThat(driver.findElements(By.id("name"))).isNotEmpty();
     assertThat(driver.findElement(By.id("invalid-name")).isDisplayed()).isFalse();
 
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.name("surname-title")));
-    assertThat(driver.findElement(By.name("surname-title")).getText()).isEqualTo("Apellido:");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("surname-title")));
+    assertThat(driver.findElement(By.id("surname-title")).getText()).isEqualTo("Apellido:");
     assertThat(driver.findElements(By.id("surname"))).isNotEmpty();
     assertThat(driver.findElement(By.id("invalid-surname")).isDisplayed()).isFalse();
 
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.name("username-title")));
-    assertThat(driver.findElement(By.name("username-title")).getText()).isEqualTo("Nombre de usuario:");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("username-title")));
+    assertThat(driver.findElement(By.id("username-title")).getText()).isEqualTo("Nombre de usuario:");
     assertThat(driver.findElements(By.id("username"))).isNotEmpty();
     assertThat(driver.findElement(By.id("invalid-username")).isDisplayed()).isFalse();
 
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.name("address-title")));
-    assertThat(driver.findElement(By.name("address-title")).getText()).isEqualTo("Dirección:");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("address-title")));
+    assertThat(driver.findElement(By.id("address-title")).getText()).isEqualTo("Dirección:");
     assertThat(driver.findElements(By.id("address"))).isNotEmpty();
     assertThat(driver.findElement(By.id("invalid-address")).isDisplayed()).isFalse();
 
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.name("email-title")));
-    assertThat(driver.findElement(By.name("email-title")).getText()).isEqualTo("Correo electrónico:");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("email-title")));
+    assertThat(driver.findElement(By.id("email-title")).getText()).isEqualTo("Correo electrónico:");
     assertThat(driver.findElements(By.id("email"))).isNotEmpty();
     assertThat(driver.findElement(By.id("invalid-email")).isDisplayed()).isFalse();
 
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.name("password-title")));
-    assertThat(driver.findElement(By.name("password-title")).getText()).isEqualTo("Contraseña:");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("password-title")));
+    assertThat(driver.findElement(By.id("password-title")).getText()).isEqualTo("Contraseña:");
     assertThat(driver.findElements(By.id("password"))).isNotEmpty();
     assertThat(driver.findElement(By.id("invalid-password")).isDisplayed()).isFalse();
 
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.name("image-title")));
-    assertThat(driver.findElement(By.name("image-title")).getText()).isEqualTo("Imagen de perfil:");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("image-title")));
+    assertThat(driver.findElement(By.id("image-title")).getText()).isEqualTo("Imagen de perfil:");
     assertThat(driver.findElements(By.id("image"))).isNotEmpty();
     assertThat(driver.findElement(By.id("invalid-image")).isDisplayed()).isFalse();
 
-    assertThat(driver.findElements(By.name("register-button"))).isNotEmpty();
+    assertThat(driver.findElements(By.name("save-user-button"))).isNotEmpty();
     assertThat(driver.findElements(By.id("login-link"))).isNotEmpty();
 
   }
@@ -261,7 +261,7 @@ public class UsersSystemTests {
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("image")));
     driver.findElement(By.id("image")).sendKeys(imagePath);
 
-    scrollToAndClick(By.name("register-button"));
+    scrollToAndClick(By.name("save-user-button"));
 
     assertThat(driver.findElements(By.id("error-message"))).isEmpty();
     assertThat(driver.findElement(By.id("invalid-name")).isDisplayed()).isFalse();
@@ -283,7 +283,7 @@ public class UsersSystemTests {
 
     driver.get("http://localhost:5173/register");
 
-    scrollToAndClick(By.name("register-button"));
+    scrollToAndClick(By.name("save-user-button"));
 
     assertThat(driver.findElement(By.id("invalid-name")).isDisplayed()).isTrue();
     assertThat(driver.findElement(By.id("invalid-name")).getText())
@@ -325,7 +325,7 @@ public class UsersSystemTests {
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("password")));
     driver.findElement(By.id("password")).sendKeys("R3gister_Test");
 
-    scrollToAndClick(By.name("register-button"));
+    scrollToAndClick(By.name("save-user-button"));
 
     WebElement errorMessage = wait.until(
         ExpectedConditions.visibilityOfElementLocated(By.id("error-message")));
@@ -353,7 +353,7 @@ public class UsersSystemTests {
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("password")));
     driver.findElement(By.id("password")).sendKeys("TestPass");
 
-    scrollToAndClick(By.name("register-button"));
+    scrollToAndClick(By.name("save-user-button"));
 
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("error-message")));
     assertThat(driver.findElement(By.id("error-message")).isDisplayed()).isTrue();
@@ -389,7 +389,7 @@ public class UsersSystemTests {
     String imagePath = tempFile.toAbsolutePath().toString();
     driver.findElement(By.id("image")).sendKeys(imagePath);
 
-    scrollToAndClick(By.name("register-button"));
+    scrollToAndClick(By.name("save-user-button"));
 
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("error-message")));
     assertThat(driver.findElement(By.id("error-message")).isDisplayed()).isTrue();
@@ -474,7 +474,7 @@ public class UsersSystemTests {
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("password")));
     driver.findElement(By.id("password")).sendKeys("R3gister_Test");
 
-    scrollToAndClick(By.name("register-button"));
+    scrollToAndClick(By.name("save-user-button"));
 
     wait.until(ExpectedConditions.urlToBe("http://localhost:5173/"));
 
@@ -559,8 +559,8 @@ public class UsersSystemTests {
     driver.findElement(By.id("email")).sendKeys("delete_test@example.com");
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("password")));
     driver.findElement(By.id("password")).sendKeys("Delete_Test1");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.name("register-button")));
-    scrollToAndClick(By.name("register-button"));
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.name("save-user-button")));
+    scrollToAndClick(By.name("save-user-button"));
     wait.until(ExpectedConditions.urlToBe("http://localhost:5173/"));
 
     driver.get("http://localhost:5173/me");
@@ -607,30 +607,31 @@ public class UsersSystemTests {
     driver.findElement(By.id("email")).sendKeys("userToUpdate@test.com");
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("password")));
     driver.findElement(By.id("password")).sendKeys("R3gister_Test");
-    scrollToAndClick(By.name("register-button"));
+    scrollToAndClick(By.name("save-user-button"));
     wait.until(ExpectedConditions.urlToBe("http://localhost:5173/"));
 
     driver.get("http://localhost:5173/me");
     scrollToAndClick(By.name("edit-button"));
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("name-form")));
-    driver.findElement(By.id("name-form")).clear();
-    driver.findElement(By.id("name-form")).sendKeys("updated");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("surname-form")));
-    driver.findElement(By.id("surname-form")).clear();
-    driver.findElement(By.id("surname-form")).sendKeys("user");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("username-form")));
-    driver.findElement(By.id("username-form")).clear();
-    driver.findElement(By.id("username-form")).sendKeys("updated_user");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("address-form")));
-    driver.findElement(By.id("address-form")).clear();
-    driver.findElement(By.id("address-form")).sendKeys("c/updated");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("email-form")));
-    driver.findElement(By.id("email-form")).clear();
-    driver.findElement(By.id("email-form")).sendKeys("updated@test.com");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("name")));
+    driver.findElement(By.id("name")).clear();
+    driver.findElement(By.id("name")).sendKeys("updated");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("surname")));
+    driver.findElement(By.id("surname")).clear();
+    driver.findElement(By.id("surname")).sendKeys("user");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("username")));
+    driver.findElement(By.id("username")).clear();
+    driver.findElement(By.id("username")).sendKeys("updated_user");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("address")));
+    driver.findElement(By.id("address")).clear();
+    driver.findElement(By.id("address")).sendKeys("c/updated");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("email")));
+    driver.findElement(By.id("email")).clear();
+    driver.findElement(By.id("email")).sendKeys("updated@test.com");
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("password")));
     driver.findElement(By.id("password")).sendKeys("Updat3_Test");
-    scrollToAndClick(By.name("save-button"));
-
+    scrollToAndClick(By.name("save-user-button"));
+    
+    wait.until(ExpectedConditions.textToBe(By.id("name"), "updated"));
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("name")));
     String loadedName = driver.findElement(By.id("name")).getText();
     assertThat(loadedName).isEqualTo("updated");
@@ -662,18 +663,17 @@ public class UsersSystemTests {
 
     driver.get("http://localhost:5173/me");
     scrollToAndClick(By.name("edit-button"));
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("name-form")));
-    driver.findElement(By.id("name-form")).clear();
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("surname-form")));
-    driver.findElement(By.id("surname-form")).clear();
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("username-form")));
-    driver.findElement(By.id("username-form")).clear();
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("address-form")));
-    driver.findElement(By.id("address-form")).clear();
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("email-form")));
-    driver.findElement(By.id("email-form")).clear();
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("password")));
-    scrollToAndClick(By.name("save-button"));
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("name")));
+    driver.findElement(By.id("name")).clear();
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("surname")));
+    driver.findElement(By.id("surname")).clear();
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("username")));
+    driver.findElement(By.id("username")).clear();
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("address")));
+    driver.findElement(By.id("address")).clear();
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("email")));
+    driver.findElement(By.id("email")).clear();
+    scrollToAndClick(By.name("save-user-button"));
 
     assertThat(driver.findElement(By.id("invalid-name")).isDisplayed()).isTrue();
     assertThat(driver.findElement(By.id("invalid-name")).getText())
@@ -706,13 +706,13 @@ public class UsersSystemTests {
 
     driver.get("http://localhost:5173/me");
     scrollToAndClick(By.name("edit-button"));
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("username-form")));
-    driver.findElement(By.id("username-form")).clear();
-    driver.findElement(By.id("username-form")).sendKeys("admin_example");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("email-form")));
-    driver.findElement(By.id("email-form")).clear();
-    driver.findElement(By.id("email-form")).sendKeys("admin@example.com");
-    scrollToAndClick(By.name("save-button"));
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("username")));
+    driver.findElement(By.id("username")).clear();
+    driver.findElement(By.id("username")).sendKeys("admin_example");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("email")));
+    driver.findElement(By.id("email")).clear();
+    driver.findElement(By.id("email")).sendKeys("admin@example.com");
+    scrollToAndClick(By.name("save-user-button"));
 
     WebElement errorMessage = wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("error-message")));
     assertThat(errorMessage.getText()).contains("El nombre de usuario ya existe.");
@@ -733,13 +733,13 @@ public class UsersSystemTests {
 
     driver.get("http://localhost:5173/me");
     scrollToAndClick(By.name("edit-button"));
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("email-form")));
-    driver.findElement(By.id("email-form")).clear();
-    driver.findElement(By.id("email-form")).sendKeys("update@email");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("email")));
+    driver.findElement(By.id("email")).clear();
+    driver.findElement(By.id("email")).sendKeys("update@email");
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("password")));
     driver.findElement(By.id("password")).clear();
     driver.findElement(By.id("password")).sendKeys("UpdatePass");
-    scrollToAndClick(By.name("save-button"));
+    scrollToAndClick(By.name("save-user-button"));
 
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("error-message")));
     assertThat(driver.findElement(By.id("error-message")).isDisplayed()).isTrue();
@@ -769,7 +769,7 @@ public class UsersSystemTests {
     scrollToAndClick(By.name("edit-button"));
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("image")));
     driver.findElement(By.id("image")).sendKeys(imagePath);
-    scrollToAndClick(By.name("save-button"));
+    scrollToAndClick(By.name("save-user-button"));
 
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("error-message")));
     assertThat(driver.findElement(By.id("error-message")).isDisplayed()).isTrue();
@@ -794,24 +794,24 @@ public class UsersSystemTests {
     driver.get("http://localhost:5173/me");
 
     scrollToAndClick(By.name("edit-button"));
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("name-form")));
-    driver.findElement(By.id("name-form")).clear();
-    driver.findElement(By.id("name-form")).sendKeys("updated");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("surname-form")));
-    driver.findElement(By.id("surname-form")).clear();
-    driver.findElement(By.id("surname-form")).sendKeys("user");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("username-form")));
-    driver.findElement(By.id("username-form")).clear();
-    driver.findElement(By.id("username-form")).sendKeys("updated_user");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("address-form")));
-    driver.findElement(By.id("address-form")).clear();
-    driver.findElement(By.id("address-form")).sendKeys("c/updated");
-    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("email-form")));
-    driver.findElement(By.id("email-form")).clear();
-    driver.findElement(By.id("email-form")).sendKeys("updated@test.com");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("name")));
+    driver.findElement(By.id("name")).clear();
+    driver.findElement(By.id("name")).sendKeys("updated");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("surname")));
+    driver.findElement(By.id("surname")).clear();
+    driver.findElement(By.id("surname")).sendKeys("user");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("username")));
+    driver.findElement(By.id("username")).clear();
+    driver.findElement(By.id("username")).sendKeys("updated_user");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("address")));
+    driver.findElement(By.id("address")).clear();
+    driver.findElement(By.id("address")).sendKeys("c/updated");
+    wait.until(ExpectedConditions.presenceOfElementLocated(By.id("email")));
+    driver.findElement(By.id("email")).clear();
+    driver.findElement(By.id("email")).sendKeys("updated@test.com");
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("password")));
     driver.findElement(By.id("password")).sendKeys("Updat3_Test");
-    scrollToAndClick(By.name("cancel-button"));
+    scrollToAndClick(By.name("cancel-user-button"));
 
     wait.until(ExpectedConditions.presenceOfElementLocated(By.id("name")));
     String loadedName = driver.findElement(By.id("name")).getText();

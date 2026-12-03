@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { createRoutesStub } from "react-router";
 import AdminDashboard, { clientLoader } from "~/routes/admin-dashboard";
 import { getOrders } from "~/services/orders-service";
-import { deleteUser, getUsers } from "~/services/users-service";
+import { deleteUser, getUsers, addImage, updateUser } from "~/services/users-service";
 
 vi.mock("~/services/orders-service", () => ({
   getOrders: vi.fn(),
@@ -14,6 +14,8 @@ vi.mock("~/services/orders-service", () => ({
 vi.mock("~/services/users-service", () => ({
   getUsers: vi.fn(),
   deleteUser: vi.fn(),
+  updateUser: vi.fn(),
+  addImage: vi.fn(),
 }));
 
 const firstOrder = {
@@ -369,4 +371,281 @@ describe("AdminDashboardPage", () => {
     });
 
   });
+
+  it("updates user with valid credentials as admin", async () => {
+
+    const user = userEvent.setup();
+
+    let users = [firstUser];
+
+    const updatedUser = {
+      ...firstUser,
+      name: "updatedAsAdmin_name",
+      surname: "updatedAsAdmin_surname",
+      username: "updatedAsAdmin_username",
+      address: "c/updatedAsAdmin_test 1",
+      email: "userUpdatedAsAdmin@example.com",
+    };
+
+    vi.mocked(updateUser).mockImplementation(async () => {
+      users = users.map((user) => user.id === firstUser.id ? updatedUser : user);
+      return updatedUser;
+    });
+
+    vi.mocked(addImage).mockResolvedValue({} as Awaited<ReturnType<typeof addImage>>);
+
+    const RouterStub = createRoutesStub([
+      {
+        path: "/admin",
+        Component: AdminDashboard,
+        loader: () => ({
+          userItems: users,
+          userHasNext: false,
+          purchaseItems: [],
+          purchaseHasNext: false,
+        }),
+      },
+    ]);
+
+    render(<RouterStub initialEntries={["/admin"]} />);
+
+    const file = new File(["dummy content"], "user.jpg", { type: "image/jpeg" });
+    await user.click(await screen.findByRole("button", { name: /update-user/i }));
+
+    await user.clear(screen.getByLabelText("Nombre:"));
+    await user.type(screen.getByLabelText("Nombre:"), "updatedAsAdmin_name");
+    await user.clear(screen.getByLabelText("Apellido:"));
+    await user.type(screen.getByLabelText("Apellido:"), "updatedAsAdmin_surname");
+    await user.clear(screen.getByLabelText("Nombre de usuario:"));
+    await user.type(screen.getByLabelText("Nombre de usuario:"), "updatedAsAdmin_username");
+    await user.clear(screen.getByLabelText("Dirección:"));
+    await user.type(screen.getByLabelText("Dirección:"), "c/updatedAsAdmin_test 1");
+    await user.clear(screen.getByLabelText("Correo electrónico:"));
+    await user.type(screen.getByLabelText("Correo electrónico:"), "userUpdatedAsAdmin@example.com");
+    await user.upload(screen.getByLabelText("Imagen de perfil:"), file);
+
+    await user.click(await screen.findByRole("button", { name: /Guardar cambios/i }));
+
+    await waitFor(() => {
+      expect(updateUser).toHaveBeenCalledTimes(1);
+
+      expect(screen.getByRole("heading", {
+        name: /Usuario #1: updatedAsAdmin_name updatedAsAdmin_surname/i,
+      })).toBeInTheDocument();
+      expect(screen.getByText(/updatedAsAdmin_username/)).toBeInTheDocument();
+      expect(screen.getByText(/c\/updatedAsAdmin_test 1/)).toBeInTheDocument();
+      expect(screen.getByText(/userUpdatedAsAdmin@example.com/)).toBeInTheDocument();
+    });
+
+  });
+
+  it("updates with void credentials as admin", async () => {
+
+    const user = userEvent.setup();
+
+    const RouterStub = createRoutesStub([
+      {
+        path: "/admin",
+        Component: AdminDashboard,
+        loader: () => ({
+          userItems: [firstUser],
+          userHasNext: false,
+          purchaseItems: [],
+          purchaseHasNext: false,
+        }),
+      },
+    ]);
+
+    render(<RouterStub initialEntries={["/admin"]} />);
+
+    await user.click(await screen.findByRole("button", { name: /update-user/i, }));
+
+    await user.clear(screen.getByLabelText("Nombre:"));
+    await user.clear(screen.getByLabelText("Apellido:"));
+    await user.clear(screen.getByLabelText("Nombre de usuario:"));
+    await user.clear(screen.getByLabelText("Dirección:"));
+    await user.clear(screen.getByLabelText("Correo electrónico:"));
+
+    await user.click(await screen.findByRole("button", { name: /Guardar cambios/i }));
+
+    await waitFor(() => {
+      expect(updateUser).not.toHaveBeenCalled();
+
+      expect(screen.getByText("Por favor, ingrese un nombre válido.")).toBeInTheDocument();
+      expect(screen.getByText("Por favor, ingrese un apellido válido.")).toBeInTheDocument();
+      expect(screen.getByText("Por favor, ingrese un nombre de usuario válido.")).toBeInTheDocument();
+      expect(screen.getByText("Por favor, ingrese una dirección válida.")).toBeInTheDocument();
+      expect(screen.getByText("Por favor, ingrese un correo electrónico válido.")).toBeInTheDocument();
+    });
+
+  });
+
+  it("updates with existing credentials", async () => {
+
+    const user = userEvent.setup();
+
+    vi.mocked(updateUser).mockRejectedValue(new Error("Validación fallida:\n• El nombre de usuario ya existe.\n• El email ya existe."));
+
+    const RouterStub = createRoutesStub([
+      {
+        path: "/admin",
+        Component: AdminDashboard,
+        loader: () => ({
+          userItems: [firstUser],
+          userHasNext: false,
+          purchaseItems: [],
+          purchaseHasNext: false,
+        }),
+      },
+    ]);
+
+    render(<RouterStub initialEntries={["/admin"]} />);
+
+    await user.click(await screen.findByRole("button", { name: /update-user/i }));
+
+    await user.clear(screen.getByLabelText("Nombre de usuario:"));
+    await user.type(screen.getByLabelText("Nombre de usuario:"), "admin_example");
+    await user.clear(screen.getByLabelText("Correo electrónico:"));
+    await user.type(screen.getByLabelText("Correo electrónico:"), "admin@example.com");
+
+    await user.click(await screen.findByRole("button", { name: /Guardar cambios/i }));
+
+    await waitFor(() => {
+      expect(updateUser).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/El nombre de usuario ya existe\./)).toBeInTheDocument();
+      expect(screen.getByText(/El email ya existe\./)).toBeInTheDocument();
+    });
+
+  });
+
+  it("updates with invalid format credentials", async () => {
+
+    const user = userEvent.setup();
+
+    vi.mocked(updateUser).mockRejectedValue(new Error("Validación fallida:\n• El formato del email no es válido. Debe seguir el formato: ejemplo@dominio.com."));
+
+    const RouterStub = createRoutesStub([
+      {
+        path: "/admin",
+        Component: AdminDashboard,
+        loader: () => ({
+          userItems: [firstUser],
+          userHasNext: false,
+          purchaseItems: [],
+          purchaseHasNext: false,
+        }),
+      },
+    ]);
+
+    render(<RouterStub initialEntries={["/admin"]} />);
+
+    await user.click(await screen.findByRole("button", { name: /update-user/i }));
+
+    await user.clear(screen.getByLabelText("Correo electrónico:"));
+    await user.type(screen.getByLabelText("Correo electrónico:"), "sample@example");
+
+    await user.click(await screen.findByRole("button", { name: /Guardar cambios/i }));
+
+    await waitFor(() => {
+      expect(updateUser).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/El formato del email no es válido/)).toBeInTheDocument();
+    });
+
+  });
+
+  it("updates with invalid image format", async () => {
+
+    const user = userEvent.setup();
+
+    const file = new File(["dummy image"], "user.txt", { type: "text/plain" });
+
+    const RouterStub = createRoutesStub([
+      {
+        path: "/admin",
+        Component: AdminDashboard,
+        loader: () => ({
+          userItems: [firstUser],
+          userHasNext: false,
+          purchaseItems: [],
+          purchaseHasNext: false,
+        }),
+      },
+    ]);
+
+    render(<RouterStub initialEntries={["/admin"]} />);
+
+    await user.click(await screen.findByRole("button", { name: /update-user/i }));
+
+    await user.upload(screen.getByLabelText("Imagen de perfil:"), file);
+
+    const updateButton = await screen.findByRole("button", { name: /Guardar cambios/i });
+    await user.click(updateButton);
+
+    await waitFor(() => {
+      expect(addImage).not.toHaveBeenCalled();
+      expect(screen.getByText("Por favor, seleccione un archivo de imagen válido.")).toBeInTheDocument();
+    });
+
+  });
+
+  it("cancel user account update", async () => {
+
+    const user = userEvent.setup();
+
+    const RouterStub = createRoutesStub([
+      {
+        path: "/admin",
+        Component: AdminDashboard,
+        loader: () => ({
+          userItems: [firstUser],
+          userHasNext: false,
+          purchaseItems: [],
+          purchaseHasNext: false,
+        }),
+      },
+    ]);
+
+    render(<RouterStub initialEntries={["/admin"]} />);
+
+    await user.click(await screen.findByRole("button", { name: /update-user/i }));
+
+    await user.click(await screen.findByRole("button", { name: /Cancelar/ }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Usuario #1/i)).toBeInTheDocument();
+      expect(updateUser).not.toHaveBeenCalled();
+    });
+
+  });
+
+  it("closes user account update modal with the close button", async () => {
+
+    const user = userEvent.setup();
+
+    const RouterStub = createRoutesStub([
+      {
+        path: "/admin",
+        Component: AdminDashboard,
+        loader: () => ({
+          userItems: [firstUser],
+          userHasNext: false,
+          purchaseItems: [],
+          purchaseHasNext: false,
+        }),
+      },
+    ]);
+
+    render(<RouterStub initialEntries={["/admin"]} />);
+
+    await user.click(await screen.findByRole("button", { name: /update-user/i }));
+
+    await user.click(await screen.findByRole("button", { name: /Close/ }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Usuario #1/i)).toBeInTheDocument();
+      expect(updateUser).not.toHaveBeenCalled();
+    });
+
+  });
+
 });

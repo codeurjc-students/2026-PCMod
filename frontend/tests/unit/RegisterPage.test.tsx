@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import "@testing-library/jest-dom";
 import { register, addImage } from "~/services/users-service";
 import Register from "~/routes/register";
+import type UserDTO from "~/dtos/UserDTO";
 import { createRoutesStub } from "react-router";
 import userEvent from "@testing-library/user-event";
 
@@ -40,9 +41,11 @@ describe("RegisterPage", () => {
   it("register with valid credentials", async () => {
 
     const user = userEvent.setup();
+    vi.mocked(register).mockResolvedValue({ email: "user@example.com" } as UserDTO);
 
     const RouterStub = createRoutesStub([
       { path: "/register", Component: Register },
+      { path: "/", Component: () => <div>Home route</div> },
     ]);
 
     render(<RouterStub initialEntries={["/register"]} />);
@@ -63,6 +66,7 @@ describe("RegisterPage", () => {
 
     await waitFor(() => {
       expect(register).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("Home route")).toBeInTheDocument();
     });
 
   });

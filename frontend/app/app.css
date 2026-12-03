@@ -977,6 +977,7 @@ body {
   padding: 1.5rem 1.25rem 1.25rem;
 }
 
+.profile-data>.rounded-circle,
 .profile-data>form>.rounded-circle {
   display: block;
   margin: 0 auto 1rem;
@@ -1472,7 +1473,8 @@ body {
 }
 
 .modal-header .btn-close {
-  margin: 0;
+  flex-shrink: 0;
+  margin: 0 0 0 auto;
   padding: 0.35rem;
 }
 
@@ -1822,8 +1824,7 @@ body {
   display: block;
 }
 
-.custom-login-form>.pcmod-button,
-.custom-register-form>.pcmod-button {
+.custom-login-form>.pcmod-button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1831,6 +1832,38 @@ body {
   width: fit-content;
   margin-right: auto;
   margin-left: auto;
+}
+
+.custom-register-form>.pcmod-danger-button,
+.custom-register-form>.pcmod-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.6rem 0.5rem !important;
+  font-size: 0.9rem !important;
+}
+
+.custom-register-form>.pcmod-danger-button {
+  border-radius: 8px !important;
+}
+
+.custom-register-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.custom-register-form>.form {
+  grid-column: 1 / -1;
+}
+
+.custom-register-form>a.pcmod-danger-button,
+.custom-register-form>a.pcmod-danger-button:hover,
+.custom-register-form>a.pcmod-danger-button:focus-visible {
+  text-decoration: none;
 }
 
 .error-message-text {
@@ -1850,7 +1883,8 @@ body {
 }
 
 .custom-login-form>p,
-.custom-register-form>p {
+.register-form>p {
+  width: 100%;
   margin-top: 1.25rem;
   margin-bottom: 0.45rem;
   color: var(--color-muted);
@@ -2225,6 +2259,54 @@ body {
     border-color 160ms ease,
     box-shadow 160ms ease,
     transform 160ms ease;
+}
+
+.user-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.user-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0 !important;
+  border-radius: 8px !important;
+}
+
+.user-actions .btn svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.user-form-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.user-form-actions .btn {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.6rem 0.8rem !important;
+  border: 1px solid transparent;
+  border-radius: 8px !important;
+  font-family: var(--font-sans);
+  font-size: 0.9rem !important;
+  font-weight: 700;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.user-form-actions .btn:hover,
+.user-form-actions .btn:focus-visible {
+  transform: translateY(-1px);
 }
 
 .user-image {
