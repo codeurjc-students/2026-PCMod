@@ -19,6 +19,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -187,6 +189,40 @@ public class UsersIntegrationTests {
 
     assertThrows(ResponseStatusException.class, () -> usersService.getUser(99L));
 
+  }
+
+  @Test 
+  void getAllUsersAsNoLoggedIn() {
+    Pageable pageable = Pageable.ofSize(10).withPage(0);
+    assertThrows(AuthenticationCredentialsNotFoundException.class, () -> usersService.findAll(pageable));
+  }
+
+  @Test
+  void getAllOrdersAsLoggedInNoAdmin() {
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+
+    Pageable pageable = Pageable.ofSize(10).withPage(0);
+    assertThrows(AuthorizationDeniedException.class, () -> usersService.findAll(pageable));
+  }
+
+  @Test 
+  void getAllUsersAsAdmin() {
+    User admin = usersRepository.findByEmail("testadmin1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(admin.getId().toString())
+                .password("").authorities("ROLE_ADMIN").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+
+    Pageable pageable = Pageable.ofSize(10).withPage(0);
+    Page<User> orders = assertDoesNotThrow(() -> usersService.findAll(pageable));
+    
+    assertEquals(2, orders.getNumberOfElements());
   }
 
   @Test
@@ -583,7 +619,7 @@ public class UsersIntegrationTests {
                 .password("").authorities("ROLE_ADMIN").build(),
             null, java.util.List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
 
-    assertThrows(ResponseStatusException.class, () -> usersService.deleteUser(99L));
+    assertThrows(ResponseStatusException.class, () -> usersService.deleteUser(999L));
     assertEquals(2, usersRepository.count());
 
   }

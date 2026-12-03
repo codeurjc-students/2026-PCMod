@@ -4,6 +4,9 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,6 +30,8 @@ import java.io.InputStream;
 import java.sql.Blob;
 import java.sql.SQLException;
 import javax.sql.rowset.serial.SerialBlob;
+
+import java.util.Arrays;
 import java.util.List;
 
 import es.codeurjcstudents.pcmod.model.Image;
@@ -88,6 +93,22 @@ public class UsersUnitTests {
       usersService.getUser(1L);
     });
 
+  }
+
+  @Test
+  public void testUsersLoad() {
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    UsersService usersService = new UsersService(usersRepository, null, null, null);
+    Pageable pageable = mock(Pageable.class);
+
+    List<User> userList = Arrays.asList(new User(), new User());
+    Page<User> expectedPage = new PageImpl<>(userList);
+    when(usersRepository.findAll(pageable)).thenReturn(expectedPage);
+
+    Page<User> actualPage = usersService.findAll(pageable);
+
+    assertEquals(expectedPage, actualPage);
+    verify(usersRepository).findAll(pageable);
   }
 
   @Test

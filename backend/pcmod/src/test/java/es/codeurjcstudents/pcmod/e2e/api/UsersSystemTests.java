@@ -166,6 +166,63 @@ public class UsersSystemTests {
   }
 
   @Test
+  public void getAllUsersAsNoLoggedIn() {
+    given().header("Content-Type", "application/json")
+      .when().get("users/all")
+      .then().statusCode(401).contentType(ContentType.JSON)
+      .body("error", equalTo("Unauthorized"));
+  }
+
+  @Test
+  public void getAllUsersAsLoggedIn() {
+
+    String authToken = given()
+    .header("Content-Type", "application/json")
+    .body("""
+        {
+            "username": "user@example.com",
+            "password": "userpass"
+        }
+        """)
+    .when().post("auth/login")
+    .then().statusCode(200).contentType(ContentType.JSON)
+    .extract().cookie("AuthToken");
+    
+    given()
+      .cookie("AuthToken", authToken)
+      .header("Content-Type", "application/json")
+      .when().get("users/all")
+      .then().statusCode(403).contentType(ContentType.JSON)
+      .body("error", equalTo("Forbidden"));
+  }
+
+  @Test
+  public void getAllUsersAsAdmin() {
+
+    String authToken = given()
+    .header("Content-Type", "application/json")
+    .body("""
+        {
+            "username": "admin@example.com",
+            "password": "adminpass"
+        }
+        """)
+    .when().post("auth/login")
+    .then().statusCode(200).contentType(ContentType.JSON)
+    .extract().cookie("AuthToken");
+    
+    given()
+      .cookie("AuthToken", authToken)
+      .header("Content-Type", "application/json")
+      .when().get("users/all")
+      .then().statusCode(200).contentType(ContentType.JSON)
+      .body("content", hasSize(2))
+      .body("numberOfElements", equalTo(2))
+      .body("totalPages", equalTo(1))
+      .body("pageable.pageNumber", equalTo(0));
+  }
+
+  @Test
   public void getUserImage() throws IOException {
     String authToken = given()
         .header("Content-Type", "application/json")

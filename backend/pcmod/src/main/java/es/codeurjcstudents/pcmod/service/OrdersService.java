@@ -59,6 +59,11 @@ public class OrdersService {
     return ordersRepository.findById(orderId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, NOT_FOUND_MESSAGE));
   }
 
+  @PreAuthorize("hasRole('ADMIN')")
+  public Page<Order> findAll(Pageable pageable) {
+    return ordersRepository.findAll(pageable);
+  }
+
   public boolean isOwner(long orderId, String usernameId) {
 
     Order order = ordersRepository.findById(orderId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, NOT_FOUND_MESSAGE));

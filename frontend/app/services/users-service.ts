@@ -4,6 +4,7 @@ import type UserPublicDTO from "~/dtos/UserPublicDTO";
 
 const API_USERS_URL = "/api/v1/users";
 const API_AUTH_URL = "/api/v1/auth";
+const PAGE_SIZE = 10;
 
 function getBaseUrl(): string {
   const baseUrl = typeof window !== "undefined" && window.location.origin
@@ -22,6 +23,11 @@ export class HttpError extends Error {
   }
 
 }
+
+export type UsersPageResult = {
+  items: UserDTO[];
+  hasNext: boolean;
+};
 
 export async function reqIsLogged(): Promise<UserDTO> {
 
@@ -119,6 +125,25 @@ export async function getPublicUser(id: number): Promise<UserPublicDTO> {
   }
 
   return await res.json();
+
+}
+
+export async function getUsers(page: number): Promise<UsersPageResult> {
+
+  const url = new URL(`${API_USERS_URL}/all?page=${page}&size=${PAGE_SIZE}`, getBaseUrl());
+  const res = await fetch(url.toString());
+
+  if (!res.ok) {
+    throw new Error("Hubo un error al cargar los usuarios.");
+  }
+
+  const data = await res.json();
+
+  if (Array.isArray(data?.content)) {
+    return { items: data.content, hasNext: !data.last };
+  }
+
+  return { items: [], hasNext: false };
 
 }
 

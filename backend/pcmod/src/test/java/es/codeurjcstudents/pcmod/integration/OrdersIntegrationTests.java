@@ -210,7 +210,7 @@ public class OrdersIntegrationTests {
                 .password("").authorities("ROLE_ADMIN").build(),
             null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
 
-    Order userOrder =assertDoesNotThrow(() -> ordersService.getOrder(ordersRepository.findAll().getFirst().getId()));
+    Order userOrder = assertDoesNotThrow(() -> ordersService.getOrder(ordersRepository.findAll().getFirst().getId()));
     assertEquals(2, userOrder.getItems().size());
     assertEquals(user.getId(), userOrder.getUser().getId());
     assertEquals(OrderStatus.FINISHED, userOrder.getStatus());
@@ -233,6 +233,40 @@ public class OrdersIntegrationTests {
 
     ResponseStatusException exception = assertThrows(ResponseStatusException.class, () -> ordersService.getOrder(99L));
     assertTrue(exception.getMessage().contains("Pedido no encontrado."));
+  }
+
+  @Test 
+  void testGetAllOrdersAsNoLoggedIn() {
+    Pageable pageable = Pageable.ofSize(10).withPage(0);
+    assertThrows(AuthenticationCredentialsNotFoundException.class, () -> ordersService.findAll(pageable));
+  }
+
+  @Test
+  void testGetAllOrdersAsLoggedInNoAdmin() {
+    User user = usersRepository.findByEmail("testuser1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                .password("").authorities("ROLE_REGISTERED_USER").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+
+    Pageable pageable = Pageable.ofSize(10).withPage(0);
+    assertThrows(AuthorizationDeniedException.class, () -> ordersService.findAll(pageable));
+  }
+
+  @Test 
+  void testGetAllOrdersAsAdmin() {
+    User admin = usersRepository.findByEmail("testadmin1@example.com").orElseThrow();
+    SecurityContextHolder.getContext().setAuthentication(
+        new UsernamePasswordAuthenticationToken(
+            org.springframework.security.core.userdetails.User.withUsername(admin.getId().toString())
+                .password("").authorities("ROLE_ADMIN").build(),
+            null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+
+    Pageable pageable = Pageable.ofSize(10).withPage(0);
+    Page<Order> orders = assertDoesNotThrow(() -> ordersService.findAll(pageable));
+    
+    assertEquals(2, orders.getNumberOfElements());
   }
 
 }
