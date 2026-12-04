@@ -12,6 +12,7 @@ export default function UserCard({ user }: Readonly<{ user: UserDTO }>) {
   const revalidator = useRevalidator();
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [imageVersion, setImageVersion] = useState(Date.now());
 
   const initialState: UserFormValues = {
     name: user.name ?? "",
@@ -29,6 +30,7 @@ export default function UserCard({ user }: Readonly<{ user: UserDTO }>) {
 
       if (image && image.size > 0) {
         await addImage(updatedUser.id, image);
+        setImageVersion(Date.now());
       }
 
       setIsEditModalOpen(false);
@@ -52,7 +54,7 @@ export default function UserCard({ user }: Readonly<{ user: UserDTO }>) {
       <div className="user-card">
         <div className="user-image">
           <Image
-            src={`/api/v1/users/${user.id}/image`}
+            src={`/api/v1/users/${user.id}/image?v=${imageVersion}`}
             width="65"
             height="65"
             alt="userImage"

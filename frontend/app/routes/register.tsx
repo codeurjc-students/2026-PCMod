@@ -1,6 +1,6 @@
 import { BoxArrowInRight, ExclamationCircleFill } from "react-bootstrap-icons";
 import { Link, useNavigate } from "react-router";
-import { register, addImage } from "~/services/users-service";
+import { register, logIn, addImage } from "~/services/users-service";
 import { useUserStore } from "~/stores/user-store";
 import UserForm from "~/components/userForm";
 import { useUserForm } from "~/hooks/use-user-form";
@@ -23,12 +23,14 @@ export default function Register() {
     initialState,
     submitAction: async (values, image) => {
       const user = await register(values.name, values.surname, values.username, values.address, values.email, values.password);
-      await userStore.loginUser(user.email, values.password);
-      
+
+      await logIn(user.email, values.password);
+
       if (image && image.size > 0) {
         await addImage(user.id, image);
       }
 
+      await userStore.loadLoggedUser();
       await navigate("/");
     },
     defaultErrorMessage: "Hubo un error al completar el registro. Por favor, inténtalo de nuevo.",

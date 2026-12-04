@@ -6,6 +6,8 @@ import { HttpError, logIn, logOut, reqIsLogged } from "~/services/users-service"
 interface UserState {
   user: UserDTO | null;
   loginError: string | null;
+  lastImageChange: number;
+  updateLastImageChange: () => void;
   loadLoggedUser: () => Promise<void>;
   refreshLoggedUser: () => Promise<void>;
   loginUser: (username: string, password: string) => Promise<void>;
@@ -16,6 +18,11 @@ export const useUserStore = create<UserState>((set, get) => ({
 
   user: null,
   loginError: null,
+  lastImageChange: Date.now(),
+
+  updateLastImageChange: () => {
+    set({ lastImageChange: Date.now() });
+  },
 
   loadLoggedUser: async () => {
 

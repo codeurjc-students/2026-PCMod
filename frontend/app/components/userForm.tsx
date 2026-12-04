@@ -13,6 +13,7 @@ interface UserFormProps {
   wasValidated: boolean;
   formRef: RefObject<HTMLFormElement | null>;
   submitLabel?: string;
+  onImageChange?: (file: File | null) => void;
 }
 
 export default function UserForm({
@@ -24,6 +25,7 @@ export default function UserForm({
   wasValidated,
   formRef,
   submitLabel,
+  onImageChange,
 }: Readonly<UserFormProps>) {
 
   return (
@@ -36,55 +38,73 @@ export default function UserForm({
       <div className="form">
         <div className="form-field">
           <FormLabel htmlFor="name" className="required-label" id="name-title">Nombre:</FormLabel>
-          <FormControl type="text" disabled={isPending} className="form-control" name="name" id="name" defaultValue={user?.name ?? ""} required/>
+          <FormControl type="text" disabled={isPending} className="form-control" name="name" id="name" defaultValue={user?.name ?? ""} required />
           <div id="invalid-name" className="invalid-feedback">
             Por favor, ingrese un nombre válido.
           </div>
         </div>
+
         <div className="form-field">
           <FormLabel htmlFor="surname" className="required-label" id="surname-title">Apellido:</FormLabel>
-          <FormControl type="text" disabled={isPending} className="form-control" name="surname" id="surname" defaultValue={user?.surname ?? ""} required/>
+          <FormControl type="text" disabled={isPending} className="form-control" name="surname" id="surname" defaultValue={user?.surname ?? ""} required />
           <div id="invalid-surname" className="invalid-feedback">
             Por favor, ingrese un apellido válido.
           </div>
         </div>
+
         <div className="form-field">
           <FormLabel htmlFor="username" className="required-label" id="username-title">Nombre de usuario:</FormLabel>
-          <FormControl type="text" disabled={isPending} className="form-control" name="username" id="username" defaultValue={user?.username ?? ""} required/>
+          <FormControl type="text" disabled={isPending} className="form-control" name="username" id="username" defaultValue={user?.username ?? ""} required />
           <div id="invalid-username" className="invalid-feedback">
             Por favor, ingrese un nombre de usuario válido.
           </div>
         </div>
+
         <div className="form-field">
           <FormLabel htmlFor="address" className="required-label" id="address-title">Dirección:</FormLabel>
-          <FormControl type="text" disabled={isPending} className="form-control" name="address" id="address" defaultValue={user?.address ?? ""} required/>
+          <FormControl type="text" disabled={isPending} className="form-control" name="address" id="address" defaultValue={user?.address ?? ""} required />
           <div id="invalid-address" className="invalid-feedback">
             Por favor, ingrese una dirección válida.
           </div>
         </div>
+
         <div className="form-field">
           <FormLabel htmlFor="email" className="required-label" id="email-title">Correo electrónico:</FormLabel>
-          <FormControl type="email" disabled={isPending} className="form-control" name="email" id="email" placeholder="ejemplo@correo.com" defaultValue={user?.email ?? ""} required/>
+          <FormControl type="email" disabled={isPending} className="form-control" name="email" id="email" placeholder="ejemplo@correo.com" defaultValue={user?.email ?? ""} required />
           <div id="invalid-email" className="invalid-feedback">
             Por favor, ingrese un correo electrónico válido.
           </div>
         </div>
+
         {showPassword && (
           <div className="form-field">
             <FormLabel htmlFor="password" className={!user ? "required-label" : undefined} id="password-title">Contraseña:</FormLabel>
-            <FormControl type="password" disabled={isPending} className="form-control" name="password" id="password" placeholder="********" minLength={8} maxLength={20} required={!user}/>
+            <FormControl type="password" disabled={isPending} className="form-control" name="password" id="password" placeholder="********" minLength={8} maxLength={20} required={!user} />
             <div id="invalid-password" className="invalid-feedback">
               Por favor, ingrese una contraseña válida.
             </div>
           </div>
         )}
+
         <div className="form-field">
           <FormLabel htmlFor="image" id="image-title">Imagen de perfil:</FormLabel>
-          <FormControl type="file" disabled={isPending} className="form-control" name="image" id="image" accept=".png,.jpg,.jpeg,.webp"/>
+          <FormControl
+            type="file"
+            disabled={isPending}
+            className="form-control"
+            name="image"
+            id="image"
+            accept=".png,.jpg,.jpeg,.webp"
+            onChange={(e) => {
+              const input = e.target as HTMLInputElement;
+              onImageChange?.(input.files?.[0] ?? null);
+            }}
+          />
           <div id="invalid-image" className="invalid-feedback">
             Por favor, seleccione un archivo de imagen válido.
           </div>
         </div>
+
       </div>
 
       {onCancel ? (
