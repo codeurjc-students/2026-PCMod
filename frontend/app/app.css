@@ -1846,6 +1846,10 @@ body {
   font-size: 0.9rem !important;
 }
 
+.custom-register-form>#save-user-button .me-2 {
+  margin-right: 0 !important;
+}
+
 .custom-register-form>.pcmod-danger-button {
   border-radius: 8px !important;
 }
@@ -2194,6 +2198,11 @@ body {
   max-width: 1080px;
 }
 
+.main:has(#users-title) .purchases-header {
+  padding-right: 0;
+  padding-left: 0;
+}
+
 .purchases-header,
 .users-header {
   display: flex;
@@ -2211,6 +2220,7 @@ body {
   color: var(--color-ink);
   font-size: clamp(1.35rem, 3vw, 1.75rem);
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .purchases-header svg,

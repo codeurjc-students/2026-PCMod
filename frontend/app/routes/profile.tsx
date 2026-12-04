@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Route } from "./+types/profile";
 import { addImage, deleteUser, getUser, updateUser } from "~/services/users-service";
 import type UserDTO from "~/dtos/UserDTO";
@@ -18,12 +18,15 @@ export async function clientLoader() {
 }
 
 export default function Profile({ loaderData }: Route.ComponentProps) {
-  const { logoutUser } = useUserStore();
+  const { logoutUser, updateLastImageChange } = useUserStore();
+  const lastImageChange = useUserStore((state) => state.lastImageChange);
+
   const navigate = useNavigate();
 
   const [profile, setProfile] = useState<UserDTO>(loaderData);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const initialState: UserFormValues = {
     name: profile.name ?? "",
@@ -34,6 +37,27 @@ export default function Profile({ loaderData }: Route.ComponentProps) {
     password: "",
   };
 
+  useEffect(() => {
+    return () => {
+      if (imagePreview) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
+
+  const handleImageChange = (file: File | null) => {
+    if (file) {
+      setImagePreview(URL.createObjectURL(file));
+    } else {
+      setImagePreview(null);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setImagePreview(null);
+    setIsEditing(false);
+  };
+
   const form = useUserForm({
     initialState,
     submitAction: async (values, image) => {
@@ -41,9 +65,11 @@ export default function Profile({ loaderData }: Route.ComponentProps) {
 
       if (image && image.size > 0) {
         await addImage(updatedUser.id, image);
+        updateLastImageChange();
       }
 
       setProfile(updatedUser);
+      setImagePreview(null);
       setIsEditing(false);
     },
     defaultErrorMessage: "Hubo un error al completar la actualización. Por favor, inténtalo de nuevo.",
@@ -64,6 +90,7 @@ export default function Profile({ loaderData }: Route.ComponentProps) {
       <main className="main">
         <div className="container">
           <div className="profile-data">
+
             {form.errorMessage && (
               <div className="error-message-text">
                 <strong><ExclamationCircleFill /> Error:</strong>
@@ -72,7 +99,7 @@ export default function Profile({ loaderData }: Route.ComponentProps) {
             )}
 
             <Image
-              src={`${API_URL}/${profile.id}/image`}
+              src={ imagePreview || `${API_URL}/${profile.id}/image?v=${lastImageChange}` }
               width="100"
               height="100"
               alt="UserImage"
@@ -84,7 +111,8 @@ export default function Profile({ loaderData }: Route.ComponentProps) {
                 user={profile}
                 showPassword
                 onSubmit={form.handleSubmit}
-                onCancel={() => setIsEditing(false)}
+                onCancel={handleCancelEdit}
+                onImageChange={handleImageChange}
                 isPending={form.isPending}
                 wasValidated={form.wasValidated}
                 formRef={form.formRef}
@@ -125,6 +153,7 @@ export default function Profile({ loaderData }: Route.ComponentProps) {
                     <PencilSquare aria-hidden="true" />
                     <span>Editar perfil</span>
                   </Button>
+
                   <Button
                     name="delete-button"
                     type="button"
@@ -146,6 +175,7 @@ export default function Profile({ loaderData }: Route.ComponentProps) {
                 <h2 id="purchases">Mis compras:</h2>
               </div>
             </div>
+
             {(profile.orders && profile.orders.length > 0) ? (
               <div className="orders-list">
                 {profile.orders.map((order) => (
@@ -166,16 +196,19 @@ export default function Profile({ loaderData }: Route.ComponentProps) {
         <Modal.Header closeButton>
           <Modal.Title>¿Está seguro de que desea borrar su cuenta?</Modal.Title>
         </Modal.Header>
+
         <Modal.Body>
           <p>
             Todos sus datos se perderán y no podrá recuperarlos. Esta acción no se puede deshacer.
           </p>
         </Modal.Body>
+
         <Modal.Footer>
           <Button className="btn-secondary" onClick={() => setIsDeleteModalOpen(false)}>
             <ArrowLeft aria-hidden="true" />
             Cancelar
           </Button>
+
           <Button className="pcmod-danger-button" onClick={handleDeleteAccount}>
             <Trash aria-hidden="true" />
             Eliminar cuenta
