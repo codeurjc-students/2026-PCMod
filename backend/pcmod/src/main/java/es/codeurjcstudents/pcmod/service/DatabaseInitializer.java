@@ -23,6 +23,7 @@ import es.codeurjcstudents.pcmod.model.OrderItem;
 import es.codeurjcstudents.pcmod.model.Review;
 import es.codeurjcstudents.pcmod.repository.ComponentsRepository;
 import es.codeurjcstudents.pcmod.repository.OrdersRepository;
+import es.codeurjcstudents.pcmod.repository.UsersRepository;
 import es.codeurjcstudents.pcmod.repository.CartRepository;
 import jakarta.annotation.PostConstruct;
 
@@ -42,6 +43,9 @@ public class DatabaseInitializer {
   private UsersService userService;
 
   @Autowired
+  private UsersRepository userRepository;
+
+  @Autowired
   private ReviewsService reviewsService;
 
   @Autowired
@@ -55,6 +59,11 @@ public class DatabaseInitializer {
 
   @PostConstruct
   public void init() throws IOException {
+
+    // Check if the database is already initialized
+    if(userRepository.count() > 0) {
+			return;
+		}
 
     // Sample Components
 
