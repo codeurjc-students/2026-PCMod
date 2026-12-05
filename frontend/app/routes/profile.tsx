@@ -2,14 +2,15 @@ import { useEffect, useState } from "react";
 import type { Route } from "./+types/profile";
 import { addImage, deleteUser, getUser, updateUser } from "~/services/users-service";
 import type UserDTO from "~/dtos/UserDTO";
-import { CartX, Trash, Cart, ArrowLeft, PencilSquare, ExclamationCircleFill } from "react-bootstrap-icons";
-import { Button, Image, Modal } from "react-bootstrap";
+import { CartX, Trash, Cart, PencilSquare, ExclamationCircleFill } from "react-bootstrap-icons";
+import { Button, Image } from "react-bootstrap";
 import { useNavigate } from "react-router";
 import { useUserStore } from "~/stores/user-store";
 import OrderCard from "~/components/orderCard";
 import UserForm from "~/components/userForm";
 import { useUserForm } from "~/hooks/use-user-form";
 import type { UserFormValues } from "~/utils/user-form-utils";
+import ConfirmDeleteModal from "~/components/confirmDeleteModal";
 
 const API_URL = "/api/v1/users";
 
@@ -191,30 +192,14 @@ export default function Profile({ loaderData }: Route.ComponentProps) {
           </div>
         </div>
       </main>
-
-      <Modal show={isDeleteModalOpen} onHide={() => setIsDeleteModalOpen(false)}>
-        <Modal.Header closeButton>
-          <Modal.Title>¿Está seguro de que desea borrar su cuenta?</Modal.Title>
-        </Modal.Header>
-
-        <Modal.Body>
-          <p>
-            Todos sus datos se perderán y no podrá recuperarlos. Esta acción no se puede deshacer.
-          </p>
-        </Modal.Body>
-
-        <Modal.Footer>
-          <Button className="btn-secondary" onClick={() => setIsDeleteModalOpen(false)}>
-            <ArrowLeft aria-hidden="true" />
-            Cancelar
-          </Button>
-
-          <Button className="pcmod-danger-button" onClick={handleDeleteAccount}>
-            <Trash aria-hidden="true" />
-            Eliminar cuenta
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <ConfirmDeleteModal
+        show={isDeleteModalOpen}
+        title="¿Está seguro de que desea borrar su cuenta?"
+        description="Todos sus datos se perderán y no podrá recuperarlos. Esta acción no se puede deshacer."
+        confirmLabel="Eliminar cuenta"
+        onCancel={() => setIsDeleteModalOpen(false)}
+        onConfirm={handleDeleteAccount}
+      />
     </>
   );
 }
