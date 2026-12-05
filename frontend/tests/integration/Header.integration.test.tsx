@@ -64,6 +64,50 @@ describe("HeaderIntegration", () => {
 
   });
 
+  it("navigates to the profile page when clicking 'Mi perfil' in the dropdown", async () => {
+    const user = userEvent.setup();
+    const RouterStub = createRoutesStub([
+      { path: "/", Component: Header },
+      { path: "/login", Component: Login },
+      { path: "/me", Component: () => <h1>ProfilePage</h1> },
+    ]);
+
+    render(<RouterStub initialEntries={["/login"]} />);
+
+    await user.type(screen.getByLabelText("Correo electrónico:"), "user@example.com");
+    await user.type(screen.getByLabelText("Contraseña:"), "userpass");
+    await user.click(screen.getByRole("button", { name: /Iniciar sesión/i }));
+
+    await user.click(await screen.findByRole("button", { name: "User" }));
+    await user.click(await screen.findByText("Mi perfil"));
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "ProfilePage" })).toBeInTheDocument();
+    });
+  });
+
+  it("navigates to the administration page when clicking 'Administración' as an admin", async () => {
+    const user = userEvent.setup();
+    const RouterStub = createRoutesStub([
+      { path: "/", Component: Header },
+      { path: "/login", Component: Login },
+      { path: "/admin", Component: () => <h1>AdminPage</h1> },
+    ]);
+
+    render(<RouterStub initialEntries={["/login"]} />);
+
+    await user.type(screen.getByLabelText("Correo electrónico:"), "admin@example.com");
+    await user.type(screen.getByLabelText("Contraseña:"), "adminpass");
+    await user.click(screen.getByRole("button", { name: /Iniciar sesión/i }));
+
+    await user.click(await screen.findByRole("button", { name: "User" }));
+    await user.click(await screen.findByText("Administración"));
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "AdminPage" })).toBeInTheDocument();
+    });
+  });
+
   it("closes the user session from the dropdown", async () => {
 
     const user = userEvent.setup();

@@ -9,6 +9,7 @@ import { logIn, logOut, reqIsLogged } from "~/services/users-service";
 import { useUserStore } from "~/stores/user-store";
 import Register from "~/routes/register";
 import Profile from "~/routes/profile";
+import AdministrationDashboard from "~/routes/admin-dashboard";
 
 vi.mock("~/services/users-service", () => ({
   logIn: vi.fn(),
@@ -111,6 +112,35 @@ describe("Header", () => {
 
     const purchasesTitle = await screen.findByRole("heading", { name: "Mis compras:" });
     expect(purchasesTitle).toBeInTheDocument();
+
+  });
+
+  it("navigates to /admin when clicking the administration button", async () => {
+
+    const user = userEvent.setup();
+    const RouterStub = createRoutesStub([
+      { path: "/", Component: Header },
+      { path: "/admin", 
+        Component: AdministrationDashboard, 
+        loader: () => ({
+          userItems: [],
+          userHasNext: false,
+          purchaseItems: [],
+          purchaseHasNext: false,
+        }), },
+    ]);
+
+    vi.mocked(reqIsLogged).mockResolvedValue(adminAccount);
+
+    render(<RouterStub initialEntries={["/"]} />)
+
+    await user.click(await screen.findByRole("button", { name: "User" }));
+    await user.click(screen.getByRole("link", { name: /Administración/i }));
+
+    const purchasesTitle = await screen.findByRole("heading", { name: "Listado de compras:" });
+    expect(purchasesTitle).toBeInTheDocument();
+    const usersTitle = await screen.findByRole("heading", { name: "Listado de usuarios:" });
+    expect(usersTitle).toBeInTheDocument();
 
   });
 

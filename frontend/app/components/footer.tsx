@@ -1,21 +1,21 @@
 import { Envelope, Youtube } from 'react-bootstrap-icons';
 
 export default function Footer() {
-  return <>
+  return (
     <footer id="footer" className="footer sticky-bottom">
       <div className="social-container">
 
         <div className="col-1 text-center">
-          <a href="mailto:...." className="social-link" title="Email">
+          <a href="mailto:pcmod.store.tfg@gmail.com" className="social-link" title="Email">
             <Envelope />
-            Contact us via email!
+            <span>¡Contáctanos por email!</span>
           </a>
         </div>
 
         <div className="col-1 text-center">
-          <a href="https://youtube.com/@...." target="_blank" className="social-link" title="YouTube">
+          <a href="https://www.youtube.com/@PCModStore" target="_blank" className="social-link" title="YouTube">
             <Youtube />
-            <span>Follow us on YouTube!</span>
+            <span>¡Visita nuestro canal de YouTube!</span>
           </a>
         </div>
       </div>
@@ -27,5 +27,5 @@ export default function Footer() {
       </div>
 
     </footer>
-  </>
+  );
 }
