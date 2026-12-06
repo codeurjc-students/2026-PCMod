@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Button, Image, Modal } from "react-bootstrap";
-import { ArrowLeft, ExclamationCircleFill, PencilSquare, Trash } from "react-bootstrap-icons";
+import { Button, Image } from "react-bootstrap";
+import { ExclamationCircleFill, PencilSquare, Trash } from "react-bootstrap-icons";
 import type ReviewDTO from "~/dtos/ReviewDTO";
 import { deleteReview, updateReview } from "~/services/reviews-service";
 import { useUserStore } from "~/stores/user-store";
@@ -8,17 +8,12 @@ import ReviewForm from "./reviewForm";
 import { type ReviewFormValues } from "~/utils/review-form-utils";
 import { useRevalidator } from "react-router";
 import { useReviewForm } from "~/hooks/use-review-form";
+import ConfirmDeleteModal from "./confirmDeleteModal";
+import { convertRatingToStars } from "~/utils/rating-utils";
 
 interface ReviewCardProps {
   review: ReviewDTO;
   onDelete: (reviewId: number) => Promise<void>;
-}
-
-function convertRatingToStars(rating: number) {
-  const ratingFormatted = rating.toFixed(0);
-  const filled = "★".repeat(Number(ratingFormatted));
-  const empty = "☆".repeat(5 - Number(ratingFormatted));
-  return filled + empty;
 }
 
 export default function ReviewCard({ review, onDelete }: Readonly<ReviewCardProps>) {
@@ -110,26 +105,14 @@ export default function ReviewCard({ review, onDelete }: Readonly<ReviewCardProp
         </div>
       )}
 
-      <Modal show={isDeleteModalOpen} onHide={() => setIsDeleteModalOpen(false)}>
-        <Modal.Header closeButton>
-          <Modal.Title>¿Está seguro de que desea borrar esta reseña?</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <p>
-            Toda su información se perderá y no se podrá recuperar. Esta acción no se puede deshacer.
-          </p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button className="btn-secondary" onClick={() => setIsDeleteModalOpen(false)}>
-            <ArrowLeft aria-hidden="true" />
-            Cancelar
-          </Button>
-          <Button className="pcmod-danger-button" onClick={handleDeleteReview}>
-            <Trash aria-hidden="true" />
-            Eliminar reseña
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <ConfirmDeleteModal
+        show={isDeleteModalOpen}
+        title="¿Está seguro de que desea borrar esta reseña?"
+        description="Toda su información se perderá y no se podrá recuperar. Esta acción no se puede deshacer."
+        confirmLabel="Eliminar reseña"
+        onCancel={() => setIsDeleteModalOpen(false)}
+        onConfirm={handleDeleteReview}
+      />
     </>
   );
 }

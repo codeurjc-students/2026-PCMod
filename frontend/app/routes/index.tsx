@@ -36,7 +36,7 @@ export default function Index({ loaderData }: Route.ComponentProps) {
               Buscamos ofrecer la mejor experiencia para nuestros clientes, y, por ello, ofrecemos un servicio de compra sencillo y eficiente. Nuestros clientes cuentan con un servicio de confirmación de operaciones por correo electrónico, un sistema de pago seguro y un asistente potenciado por IA.
             </p>
             <p>
-              Si tiene cualquier duda, no dude en ponerse en contacto con nosotros:{' '}<a href="mailto:...."><span>....</span></a>
+              Si tiene cualquier duda, no dude en ponerse en contacto con nosotros:{' '}<a href="mailto:pcmod.store.tfg@gmail.com"><span>pcmod.store.tfg@gmail.com</span></a>
             </p>
           </Col>
         </section>

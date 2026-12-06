@@ -129,6 +129,52 @@ public class HeaderSystemTests {
   }
 
   @Test
+  public void profileOptionNavigatesToProfileTest() {
+
+    login("user@example.com", "userpass");
+
+    scrollToAndClick(By.id("dropdown-user"));
+    wait.until(ExpectedConditions.visibilityOfElementLocated(By.className("dropdown-menu")));
+
+    scrollToAndClick(By.id("profile-option"));
+
+    wait.until(ExpectedConditions.urlToBe("http://localhost:5173/me"));
+    WebElement purchasesHeading = wait.until(
+        ExpectedConditions.visibilityOfElementLocated(
+            By.xpath("//*[normalize-space()='Mis compras:']")
+        )
+    );
+    assertThat(purchasesHeading.isDisplayed()).isTrue();
+
+  }
+
+  @Test
+  public void administrationOptionNavigatesToAdminDashboardTest() {
+
+    login("admin@example.com", "adminpass");
+
+    scrollToAndClick(By.id("dropdown-user"));
+    wait.until(ExpectedConditions.visibilityOfElementLocated(By.className("dropdown-menu")));
+
+    scrollToAndClick(By.id("administration-option"));
+
+    wait.until(ExpectedConditions.urlToBe("http://localhost:5173/admin"));
+    WebElement purchasesHeading = wait.until(
+        ExpectedConditions.visibilityOfElementLocated(
+            By.xpath("//*[normalize-space()='Listado de compras:']")
+        )
+    );
+    WebElement usersHeading = wait.until(
+        ExpectedConditions.visibilityOfElementLocated(
+            By.xpath("//*[normalize-space()='Listado de usuarios:']")
+        )
+    );
+    assertThat(purchasesHeading.isDisplayed()).isTrue();
+    assertThat(usersHeading.isDisplayed()).isTrue();
+
+  }
+
+  @Test
   public void logoutFromUserDropdownTest() {
 
     login("user@example.com", "userpass");

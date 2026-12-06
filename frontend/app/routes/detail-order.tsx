@@ -2,6 +2,7 @@ import type { Route } from "./+types/detail-order";
 import { Link } from "react-router";
 import { ArrowLeft } from "react-bootstrap-icons";
 import { getOrder } from "~/services/orders-service";
+import { formatDate } from "~/utils/date-utils";
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const order = await getOrder(Number(params.id));
@@ -10,19 +11,7 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 
 export default function OrderDetail({ loaderData }: Route.ComponentProps) {
 
-  const formatDate = (date: string) => {
-    const d = new Date(date);
-
-    return d.toLocaleString("es-ES", {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-        timeZone: "Europe/Madrid"
-    }).replace(", ", "-");
-  };
+  const formattedDate = formatDate(loaderData.order.createdAt);
 
   const order = loaderData.order;
 
@@ -35,9 +24,9 @@ export default function OrderDetail({ loaderData }: Route.ComponentProps) {
                 <ArrowLeft />
                 <span className="ms-2">Volver al perfil</span>
               </Link>
-              <h2 id="order-title">Pedido #{order.id}-{formatDate(order.createdAt)}-{order.userUsername}</h2>
+              <h2 id="order-title">Pedido #{order.id}-{formattedDate}-{order.userUsername}</h2>
               <h3 id="order-user">Cliente: {order.userUsername}</h3>
-              <h3 id="order-date">Fecha de compra: {formatDate(order.createdAt)}</h3>
+              <h3 id="order-date">Fecha de compra: {formattedDate}</h3>
               <h3 id="order-address">Dirección de entrega: {order.shippingAddress}</h3>
               <h3 id="order-total">Precio total del pedido: {order.totalPrice.toFixed(2)} €</h3>
             </div>

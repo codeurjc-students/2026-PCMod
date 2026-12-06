@@ -1,5 +1,5 @@
-import { Button, Col, Image, Modal } from "react-bootstrap";
-import { ArrowLeft, CartPlus, Dash, ExclamationCircleFill, Image as ImageIcon, PencilSquare, Plus, Trash, XOctagon } from "react-bootstrap-icons";
+import { Button, Col, Image } from "react-bootstrap";
+import { CartPlus, Dash, ExclamationCircleFill, Image as ImageIcon, PencilSquare, Plus, Trash, XOctagon } from "react-bootstrap-icons";
 import type { Route } from "./+types/detail-component";
 import { deleteComponent, getComponent } from "~/services/components-service";
 import { useUserStore } from "~/stores/user-store";
@@ -12,6 +12,8 @@ import { addToCart } from "~/services/cart-service";
 import ReviewForm from "~/components/reviewForm";
 import { type ReviewFormValues } from "~/utils/review-form-utils";
 import { useReviewForm } from "~/hooks/use-review-form";
+import ConfirmDeleteModal from "~/components/confirmDeleteModal";
+import { convertRatingToStars } from "~/utils/rating-utils";
 
 const API_URL = "/api/v1/components";
 
@@ -20,13 +22,6 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const reviews = await getReviews(component.id, 0);
   const hasReviewed = await hasUserReviewed(component.id);
   return { component, reviews, hasReviewed };
-}
-
-function convertRatingToStars(rating: number) {
-  const ratingFormatted = rating.toFixed(0);
-  const filled = "★".repeat(Number(ratingFormatted));
-  const empty = "☆".repeat(5 - Number(ratingFormatted));
-  return filled + empty;
 }
 
 export default function ComponentDetail({ loaderData }: Route.ComponentProps) {
@@ -242,26 +237,14 @@ export default function ComponentDetail({ loaderData }: Route.ComponentProps) {
         </div>
       </main>
 
-      <Modal show={isDeleteModalOpen} onHide={() => setIsDeleteModalOpen(false)}>
-        <Modal.Header closeButton>
-          <Modal.Title>¿Está seguro de que desea borrar este componente?</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <p>
-            Toda su información se perderá y no se podrá recuperar. Esta acción no se puede deshacer.
-          </p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button className="btn-secondary" onClick={() => setIsDeleteModalOpen(false)}>
-            <ArrowLeft aria-hidden="true" />
-            Cancelar
-          </Button>
-          <Button className="pcmod-danger-button" onClick={handleDeleteComponent}>
-            <Trash aria-hidden="true" />
-            Eliminar componente
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <ConfirmDeleteModal
+        show={isDeleteModalOpen}
+        title="¿Está seguro de que desea borrar este componente?"
+        description="Toda su información se perderá y no se podrá recuperar. Esta acción no se puede deshacer."
+        confirmLabel="Eliminar componente"
+        onCancel={() => setIsDeleteModalOpen(false)}
+        onConfirm={handleDeleteComponent}
+      />
     </>
   );
 

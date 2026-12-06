@@ -1,12 +1,13 @@
 import { useState } from "react";
 import type UserDTO from "~/dtos/UserDTO";
 import { Button, Image, Modal } from "react-bootstrap";
-import { ArrowLeft, ExclamationCircleFill, PencilSquare, Trash } from "react-bootstrap-icons";
+import { ExclamationCircleFill, PencilSquare, Trash } from "react-bootstrap-icons";
 import { addImage, deleteUser, updateUser } from "~/services/users-service";
 import { useRevalidator } from "react-router";
 import UserForm from "~/components/userForm";
 import { useUserForm } from "~/hooks/use-user-form";
 import type { UserFormValues } from "~/utils/user-form-utils";
+import ConfirmDeleteModal from "./confirmDeleteModal";
 
 export default function UserCard({ user }: Readonly<{ user: UserDTO }>) {
   const revalidator = useRevalidator();
@@ -99,27 +100,14 @@ export default function UserCard({ user }: Readonly<{ user: UserDTO }>) {
           />
         </Modal.Body>
       </Modal>
-
-      <Modal show={isDeleteModalOpen} onHide={() => setIsDeleteModalOpen(false)}>
-        <Modal.Header closeButton>
-          <Modal.Title>¿Está seguro de que desea borrar la cuenta de @{user.username}?</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <p>
-            Todos sus datos se perderán y no podrá recuperarlos. Esta acción no se puede deshacer.
-          </p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button className="btn-secondary" onClick={() => setIsDeleteModalOpen(false)}>
-            <ArrowLeft aria-hidden="true" />
-            Cancelar
-          </Button>
-          <Button className="pcmod-danger-button" onClick={() => handleDeleteUser(user.id)}>
-            <Trash aria-hidden="true" />
-            Eliminar cuenta
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <ConfirmDeleteModal
+        show={isDeleteModalOpen}
+        title={`¿Está seguro de que desea borrar la cuenta de @${user.username}?`}
+        description="Todos sus datos se perderán y no podrá recuperarlos. Esta acción no se puede deshacer."
+        confirmLabel="Eliminar cuenta"
+        onCancel={() => setIsDeleteModalOpen(false)}
+        onConfirm={() => handleDeleteUser(user.id)}
+      />
     </>
   );
 }
