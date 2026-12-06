@@ -41,6 +41,975 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "GET Recent Components",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/components/recent",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "components",
+                "recent"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Component",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/components/1",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "components",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Component Image",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/components/1/image",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "components",
+                "1",
+                "image"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Register",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"registerUser\",    \r\n    \"surname\": \"example\",    \r\n    \"username\": \"register_user_example\", \r\n    \"address\" : \"c/example\",   \r\n    \"email\": \"register@example.com\",\r\n    \"password\": \"R3gister_pass\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/auth/register",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Component Reviews",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/components/1/reviews/?page=0&size=10",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "components",
+                "1",
+                "reviews",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Public User",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/users/1/public",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "1",
+                "public"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "REGISTERED USER",
+      "item": [
+        {
+          "name": "POST Login User No Admin",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"username\": \"user@example.com\", \r\n    \"password\": \"userpass\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/auth/login",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/auth/logout",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/users/me",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET User Image",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/users/1/image",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "1",
+                "image"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST User Image",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "imageFile",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/users/2/image",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "2",
+                "image"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE User",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/users/1",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT User",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"modifiedUser\",    \r\n    \"surname\": \"example\",    \r\n    \"username\": \"modified_user_example\", \r\n    \"address\" : \"c/example\",   \r\n    \"email\": \"modified_user@example.com\",\r\n    \"password\": \"Modifi3d_pass\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/users/1",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT User Image",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "imageFile",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/users/1/image",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "1",
+                "image"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Review",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"title\": \"sample_title\",\r\n  \"message\": \"sample_message\",\r\n  \"rating\": 5\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/components/1/reviews/",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "components",
+                "1",
+                "reviews",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Review",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/components/2/reviews/1",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "components",
+                "2",
+                "reviews",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Has Reviewed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/components/2/reviews/has-reviewed",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "components",
+                "2",
+                "reviews",
+                "has-reviewed"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Review",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"title\": \"sample_title_updated\",\r\n  \"message\": \"sample_description_updated\",\r\n  \"rating\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/components/2/reviews/1",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "components",
+                "2",
+                "reviews",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Cart",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/cart/",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "cart",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/orders/?size=10&page=0",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/orders/1",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Add Component to Cart",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "5",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/cart/items/1",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "cart",
+                "items",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Remove Component from Cart",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/cart/items/5",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "cart",
+                "items",
+                "5"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Clear Cart",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/cart/",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "cart",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT CartItem",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"id\": 1,\r\n    \"component\": {\r\n        \"id\": 10\r\n    },\r\n    \"quantity\": 10\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/cart/",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "cart",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Checkout Cart",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/cart/checkout",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "cart",
+                "checkout"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "ADMINISTRATOR",
+      "item": [
+        {
+          "name": "POST Login User Admin",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"username\": \"admin@example.com\", \r\n    \"password\": \"adminpass\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/auth/login",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/auth/logout",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Component",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"sampleNamePOST\",    \r\n    \"description\": \"samepleDescriptionPOST\",\r\n    \"type\" : \"CPU\",\r\n    \"brand\" : \"sampleBrandPOST\",\r\n    \"price\" : 100.00,\r\n    \"stock\" : 5\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/components/",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "components",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Component Image",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "imageFile",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/components/1/image",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "components",
+                "1",
+                "image"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Component",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/components/1",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "components",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Component",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"sampleName2\",    \r\n    \"description\": \"sampleDescriptionPUT\",\r\n    \"type\" : \"CPU\",\r\n    \"brand\" : \"sampleBrandPUT\",\r\n    \"price\" : 100.00,\r\n    \"stock\" : 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/components/2",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "components",
+                "2"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Component Image",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "imageFile",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "https://localhost:443/api/v1/components/5/image",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "components",
+                "5",
+                "image"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET All Orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/orders/all?page=0&size=10",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "all"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET All Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://localhost:443/api/v1/users/all?page=0&size=10",
+              "protocol": "https",
+              "host": [
+                "localhost"
+              ],
+              "port": "443",
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "all"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
         }
       ]
     }
