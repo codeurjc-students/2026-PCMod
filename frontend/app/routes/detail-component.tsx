@@ -13,6 +13,7 @@ import ReviewForm from "~/components/reviewForm";
 import { type ReviewFormValues } from "~/utils/review-form-utils";
 import { useReviewForm } from "~/hooks/use-review-form";
 import ConfirmDeleteModal from "~/components/confirmDeleteModal";
+import { convertRatingToStars } from "~/utils/rating-utils";
 
 const API_URL = "/api/v1/components";
 
@@ -21,13 +22,6 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const reviews = await getReviews(component.id, 0);
   const hasReviewed = await hasUserReviewed(component.id);
   return { component, reviews, hasReviewed };
-}
-
-function convertRatingToStars(rating: number) {
-  const ratingFormatted = rating.toFixed(0);
-  const filled = "★".repeat(Number(ratingFormatted));
-  const empty = "☆".repeat(5 - Number(ratingFormatted));
-  return filled + empty;
 }
 
 export default function ComponentDetail({ loaderData }: Route.ComponentProps) {

@@ -9,17 +9,11 @@ import { type ReviewFormValues } from "~/utils/review-form-utils";
 import { useRevalidator } from "react-router";
 import { useReviewForm } from "~/hooks/use-review-form";
 import ConfirmDeleteModal from "./confirmDeleteModal";
+import { convertRatingToStars } from "~/utils/rating-utils";
 
 interface ReviewCardProps {
   review: ReviewDTO;
   onDelete: (reviewId: number) => Promise<void>;
-}
-
-function convertRatingToStars(rating: number) {
-  const ratingFormatted = rating.toFixed(0);
-  const filled = "★".repeat(Number(ratingFormatted));
-  const empty = "☆".repeat(5 - Number(ratingFormatted));
-  return filled + empty;
 }
 
 export default function ReviewCard({ review, onDelete }: Readonly<ReviewCardProps>) {
