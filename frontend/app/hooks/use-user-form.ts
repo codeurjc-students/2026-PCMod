@@ -3,6 +3,13 @@ import type { SubmitEvent } from "react";
 import { getUserFormValues, type UserFormValues } from "~/utils/user-form-utils";
 import { handleFormSubmit, validateImage } from "~/utils/general-form-utils";
 
+/**
+ * Props for {@link useUserForm}.
+ *
+ * @property {UserFormValues} initialState Initial values for the user form fields.
+ * @property {(values: UserFormValues, image: File | null) => Promise<void>} submitAction Async callback invoked with parsed user values and the selected profile image file.
+ * @property {string} defaultErrorMessage Fallback error message shown when `submitAction` throws a non-{@link Error} value.
+ */
 interface UseUserFormOptions {
   initialState: UserFormValues;
   submitAction: (
@@ -12,6 +19,13 @@ interface UseUserFormOptions {
   defaultErrorMessage: string;
 }
 
+/**
+ * Manages validation state, profile image validation, error messages, and form submission
+ * via `useActionState` for user creation and edit forms.
+ *
+ * @param options Configuration options for initial values, submission handler, and fallback error text.
+ * @returns Validation state, current error message, form ref, pending flag, and submit event handler.
+ */
 export function useUserForm({ initialState, submitAction, defaultErrorMessage }: UseUserFormOptions) {
   const [wasValidated, setWasValidated] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");

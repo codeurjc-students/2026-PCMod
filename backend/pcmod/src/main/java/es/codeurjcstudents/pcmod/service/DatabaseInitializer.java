@@ -27,12 +27,22 @@ import es.codeurjcstudents.pcmod.repository.UsersRepository;
 import es.codeurjcstudents.pcmod.repository.CartRepository;
 import jakarta.annotation.PostConstruct;
 
+/**
+ * Service component that seeds initial sample data (components, users, reviews, orders, and carts)
+ * when the database has not been initialized yet.
+ */
 @Service
 public class DatabaseInitializer {
 
+  /**
+   * Pre-encoded password for the sample standard user account, loaded from {@code app.user-password}.
+   */
   @Value("${app.user-password}")
   private String userPasswordEncoded;
 
+  /**
+   * Pre-encoded password for the sample administrator account, loaded from {@code app.admin-password}.
+   */
   @Value("${app.admin-password}")
   private String adminPasswordEncoded;
 
@@ -57,6 +67,12 @@ public class DatabaseInitializer {
   @Autowired
   private ImageService imageService;
 
+  /**
+   * Populates the database with sample components, users, reviews, finished orders, and a shopping cart
+   * after bean initialization, skipping execution if any user already exists.
+   *
+   * @throws IOException if reading a sample image resource from the classpath or storing it fails.
+   */
   @PostConstruct
   public void init() throws IOException {
 
@@ -252,7 +268,13 @@ public class DatabaseInitializer {
     cartRepository.save(cart);
   }
 
-  // Auxiliar functions
+  /**
+   * Loads an image from a classpath resource, persists it via {@link ImageService}, and assigns it to the component.
+   *
+   * @param sampleComponent Component receiving the created image.
+   * @param classpathResource Classpath path to the image file.
+   * @throws IOException if opening or reading the classpath resource stream or creating the image fails.
+   */
   public void setComponentImage(Component sampleComponent, String classpathResource) throws IOException {
 
     Resource image = new ClassPathResource(classpathResource);

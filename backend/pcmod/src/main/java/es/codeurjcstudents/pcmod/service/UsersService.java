@@ -25,6 +25,9 @@ import es.codeurjcstudents.pcmod.model.Image;
 import es.codeurjcstudents.pcmod.model.User;
 import es.codeurjcstudents.pcmod.repository.UsersRepository;
 
+/**
+ * Service layer for managing {@link User} accounts, profile images, credentials, and DTO conversions.
+ */
 @Service
 public class UsersService {
 
@@ -45,15 +48,35 @@ public class UsersService {
     this.imagesService = imagesService;
   }
 
+  /**
+   * Persists a {@link User} directly without validation or duplicate checks; intended only for sample data seeding.
+   *
+   * @param user User entity to persist.
+   * @return Saved {@link User} entity.
+   */
   public User createUser(User user) {
     return userRepository.save(user);
   }
 
+  /**
+   * Retrieves a user by ID.
+   *
+   * @param id Identifier of the user.
+   * @return Found {@link User} entity.
+   * @throws ResponseStatusException with status 404 (Not Found) if no user exists with the given ID.
+   */
   public User getUser(long id) {
     return userRepository.findById(id)
         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, NOT_FOUND_MESSAGE));
   }
 
+  /**
+   * Retrieves the profile image resource for a user, falling back to a default placeholder image when absent.
+   *
+   * @param id Identifier of the user.
+   * @return {@link Resource} streaming the stored profile image, or {@code /sample_images/empty-profile-image.jpg}.
+   * @throws SQLException if reading the binary stream from the database {@code Blob} fails.
+   */
   public Resource getImageFile(long id) throws SQLException {
 
     Optional<Image> imageOptional = userRepository.findImageById(id);
@@ -65,11 +88,25 @@ public class UsersService {
     }
   }
 
+  /**
+   * Retrieves a paginated list of all users. Requires the {@code ADMIN} role.
+   *
+   * @param pageable Pagination and sorting parameters.
+   * @return {@link Page} of {@link User} entities.
+   */
   @PreAuthorize("hasRole('ADMIN')")
   public Page<User> findAll(Pageable pageable) {
     return userRepository.findAll(pageable);
   }
 
+  /**
+   * Validates and registers a new user with the {@code REGISTERED_USER} role and an encoded password.
+   *
+   * @param user User entity containing registration profile fields.
+   * @param rawPassword Plain-text password to validate and encode.
+   * @return Saved {@link User} entity.
+   * @throws ResponseStatusException with status 400 (Bad Request) if validation fails.
+   */
   public User register(User user, String rawPassword) {
 
     List<String> errors = validateUser(user, rawPassword, null);
@@ -84,6 +121,17 @@ public class UsersService {
     return userRepository.save(userToSave);
   }
 
+/**
+   * Validates and creates or replaces the profile image for a user.
+   * Accessible to users with the {@code ADMIN} role or matching the target user ID.
+   *
+   * @param id Identifier of the user.
+   * @param imageFile Uploaded multipart image file.
+   * @return Saved or updated {@link Image} entity.
+   * @throws IOException if reading the uploaded file stream fails.
+   * @throws ResponseStatusException with status 400 (Bad Request) if the image file is invalid,
+   *         or 404 (Not Found) if the user does not exist.
+   */
   @PreAuthorize("hasRole('ADMIN') or principal.username == #id.toString()")
   public Image addUserImage(long id, MultipartFile imageFile) throws IOException {
 
@@ -103,6 +151,12 @@ public class UsersService {
     return userRepository.save(user).getImage();
   }
 
+  /**
+   * Deletes a user by ID. Accessible to users with the {@code ADMIN} role or matching the target user ID.
+   *
+   * @param id Identifier of the user to delete.
+   * @throws ResponseStatusException with status 404 (Not Found) if no user exists with the given ID.
+   */
   @PreAuthorize("hasRole('ADMIN') or principal.username == #id.toString()")
   public void deleteUser(long id) {
 
@@ -112,6 +166,16 @@ public class UsersService {
 
   }
 
+  /**
+   * Validates and updates profile data for an existing user, encoding a new password only when provided.
+   * Accessible to users with the {@code ADMIN} role or matching the target user ID.
+   *
+   * @param newUserData Updated user field values.
+   * @param rawPassword Optional new plain-text password; ignored when {@code null} or empty.
+   * @param id Identifier of the user to update.
+   * @return Updated {@link User} entity.
+   * @throws ResponseStatusException with status 404 (Not Found) if the user does not exist, or 400 (Bad Request) if validation fails.
+   */
   @PreAuthorize("hasRole('ADMIN') or principal.username == #id.toString()")
   public User updateUser(User newUserData, String rawPassword, long id) {
 
@@ -137,6 +201,15 @@ public class UsersService {
 
   }
 
+  /**
+   * Validates required fields, username/email uniqueness, and password rules for registration or update.
+   *
+   * @param user User entity containing candidate values.
+   * @param rawPassword Plain-text password (required when {@code id} is {@code null}, optional when updating).
+   * @param id Existing user ID when validating an update, or {@code null} when registering a new user.
+   * @return List of validation error messages, or an empty list if valid.
+   * @throws java.util.NoSuchElementException if a non-null {@code id} does not match an existing user.
+   */
   public List<String> validateUser(User user, String rawPassword, Long id) {
 
     List<String> errors = new ArrayList<>();
@@ -172,6 +245,13 @@ public class UsersService {
 
   }
 
+  /**
+   * Appends an error message if a string field is {@code null} or empty.
+   *
+   * @param value Field value to check.
+   * @param message Error message added when invalid.
+   * @param errors Accumulator list of validation errors.
+   */
   private void validateRequiredField(String value, String message, List<String> errors) {
 
     if (value == null || value.isEmpty()) {
@@ -180,6 +260,13 @@ public class UsersService {
 
   }
 
+  /**
+   * Validates that a new or changed username is not already taken by another user.
+   *
+   * @param user Candidate user data.
+   * @param originalUser Existing user entity when updating, or {@code null} when creating.
+   * @param errors Accumulator list of validation errors.
+   */
   public void validateUsername(User user, User originalUser, List<String> errors) {
 
     boolean isNewUser = (originalUser == null);
@@ -191,6 +278,13 @@ public class UsersService {
 
   }
 
+  /**
+   * Validates email uniqueness (for new or changed addresses) and email syntax; skips format check if already taken.
+   *
+   * @param user Candidate user data.
+   * @param originalUser Existing user entity when updating, or {@code null} when creating.
+   * @param errors Accumulator list of validation errors.
+   */
   public void validateEmail(User user, User originalUser, List<String> errors) {
 
     boolean isNewUser = (originalUser == null);
@@ -207,6 +301,12 @@ public class UsersService {
 
   }
 
+  /**
+   * Validates password complexity (at least 8 characters, lowercase, uppercase, digit, and special character).
+   *
+   * @param rawPassword Plain-text password to validate.
+   * @param errors Accumulator list of validation errors.
+   */
   public void validatePassword(String rawPassword, List<String> errors) {
 
     if (!rawPassword.matches(PASS_REGEX)) {

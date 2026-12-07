@@ -5,6 +5,13 @@ import { getComponentFormValues } from "~/utils/component-form-utils";
 import type { ComponentFormValues } from "~/utils/component-form-utils";
 import { validateImage, handleFormSubmit } from "~/utils/general-form-utils";
 
+/**
+ * Props for {@link useComponentForm}.
+ *
+ * @property {ComponentFormValues} initialState Initial values for the component form fields.
+ * @property {(values: ComponentFormValues, image: File | null) => Promise<void>} submitAction Async callback invoked with parsed form values and the selected image file.
+ * @property {string} defaultErrorMessage Fallback error message shown when `submitAction` throws a non-{@link Error} value.
+ */
 interface UseComponentFormProps {
   initialState: ComponentFormValues;
   submitAction: (
@@ -14,6 +21,9 @@ interface UseComponentFormProps {
   defaultErrorMessage: string;
 }
 
+/**
+ * Spanish display labels keyed by component type identifier.
+ */
 const componentTypeLabels: Record<string, string> = {
   CPU: "Procesador",
   GPU: "Tarjeta gráfica",
@@ -24,6 +34,14 @@ const componentTypeLabels: Record<string, string> = {
   CASE: "Caja",
 };
 
+/**
+ * Manages state, image validation, submission via `useActionState`, and component type loading
+ * for component creation and edit forms.
+ *
+ * @param props Configuration props for initial values, submission handler, and fallback error text.
+ * @returns Validation state, current error message, fetched component types, Spanish type labels,
+ *          form ref, pending flag, and submit event handler.
+ */
 export function useComponentForm({ initialState, submitAction, defaultErrorMessage }: UseComponentFormProps) {
   const [wasValidated, setWasValidated] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
