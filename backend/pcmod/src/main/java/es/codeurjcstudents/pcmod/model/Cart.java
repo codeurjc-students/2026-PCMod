@@ -12,60 +12,92 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 
+/**
+ * JPA entity representing a user's shopping cart.
+ */
 @Entity
 public class Cart {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
-    private Long id;
+  /**
+   * Primary key identifier of the cart.
+   */
+  @Id
+  @GeneratedValue(strategy = GenerationType.AUTO)
+  private Long id;
 
-    @OneToOne
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+  /**
+   * Owner of the shopping cart.
+   */
+  @OneToOne
+  @JoinColumn(name = "user_id", nullable = false)
+  private User user;
 
-    @OneToMany(mappedBy = "cart", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<CartItem> items = new ArrayList<>();
+  /**
+   * Items contained in the cart. Operations cascade to items and orphaned items are removed on flush/commit.
+   */
+  @OneToMany(mappedBy = "cart", cascade = CascadeType.ALL, orphanRemoval = true)
+  private List<CartItem> items = new ArrayList<>();
 
-    public Cart() {}
+  public Cart() {}
 
-    public Cart(User user) {
-      this.user = user;
-    }
+  /**
+   * Creates a cart associated with the given user.
+   *
+   * @param user Cart owner.
+   */
+  public Cart(User user) {
+    this.user = user;
+  }
 
-    public void addItem(CartItem item) {
-      items.add(item);
-      item.setCart(this);
-    }
+  /**
+   * Adds a {@link CartItem} to the cart and synchronizes its back-reference to this cart.
+   *
+   * @param item Cart item to add.
+   */
+  public void addItem(CartItem item) {
+    items.add(item);
+    item.setCart(this);
+  }
 
-    public void removeItem(Long componentId) {
-      items.removeIf(item -> item.getComponent().getId().equals(componentId));
-    }
+  /**
+   * Removes cart items matching the given component ID.
+   *
+   * @param componentId Identifier of the component to remove.
+   */
+  public void removeItem(Long componentId) {
+    items.removeIf(item -> item.getComponent().getId().equals(componentId));
+  }
 
-    public void clear() {
-      items.clear();
-    }
+  /**
+   * Removes all items from the cart.
+   */
+  public void clear() {
+    items.clear();
+  }
 
-    public Long getId() { 
-      return id; 
-    }
+  // Getters and Setters
 
-    public void setId(Long id) { 
-      this.id = id; 
-    }
+  public Long getId() {
+    return id;
+  }
 
-    public User getUser() { 
-      return user; 
-    }
+  public void setId(Long id) {
+    this.id = id;
+  }
 
-    public void setUser(User user) { 
-      this.user = user; 
-    }
+  public User getUser() {
+    return user;
+  }
 
-    public List<CartItem> getItems() { 
-      return items; 
-    }
+  public void setUser(User user) {
+    this.user = user;
+  }
 
-    public void setItems(List<CartItem> items) {
-      this.items = items; 
-    }
+  public List<CartItem> getItems() {
+    return items;
+  }
+
+  public void setItems(List<CartItem> items) {
+    this.items = items;
+  }
 }

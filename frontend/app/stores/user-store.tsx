@@ -3,6 +3,18 @@ import { create } from "zustand";
 import type UserDTO from "~/dtos/UserDTO";
 import { HttpError, logIn, logOut, reqIsLogged } from "~/services/users-service";
 
+/**
+ * State and actions exposed by {@link useUserStore}.
+ *
+ * @property {UserDTO | null} user Currently authenticated user profile, or `null` when logged out or loading.
+ * @property {string | null} loginError Error message from authentication or user loading/refreshing actions, or `null`.
+ * @property {number} lastImageChange Timestamp (`Date.now()`) used to cache-bust user profile images.
+ * @property {() => void} updateLastImageChange Updates `lastImageChange` to the current timestamp.
+ * @property {() => Promise<void>} loadLoggedUser Resets user/error state and loads the active session user via `reqIsLogged`, ignoring `HttpError` with status `401`.
+ * @property {() => Promise<void>} refreshLoggedUser Reloads the active user profile via `reqIsLogged` without clearing current state beforehand.
+ * @property {(username: string, password: string) => Promise<void>} loginUser Authenticates credentials via `logIn` and then calls `loadLoggedUser`.
+ * @property {() => Promise<void>} logoutUser Clears `user` and `loginError` and calls `logOut`.
+ */
 interface UserState {
   user: UserDTO | null;
   loginError: string | null;
@@ -14,6 +26,10 @@ interface UserState {
   logoutUser: () => Promise<void>;
 }
 
+/**
+ * Zustand store managing authenticated user state, profile image cache timestamps,
+ * and login, logout, load, and refresh flows.
+ */
 export const useUserStore = create<UserState>((set, get) => ({
 
   user: null,

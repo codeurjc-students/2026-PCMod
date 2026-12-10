@@ -29,9 +29,12 @@ import es.codeurjcstudents.pcmod.repository.ComponentsRepository;
 import es.codeurjcstudents.pcmod.repository.OrdersRepository;
 import es.codeurjcstudents.pcmod.repository.UsersRepository;
 
+/**
+ * Service layer for querying, validating, and creating {@link Order} entities from a user's shopping cart.
+ */
 @Service
 public class OrdersService {
-  
+
   private final OrdersRepository ordersRepository;
   private final OrderMapper orderMapper;
   private final UsersRepository usersRepository;
@@ -49,21 +52,52 @@ public class OrdersService {
     this.componentsRepository = componentsRepository;
   }
 
+  /**
+   * Retrieves a paginated list of orders placed by a given user.
+   * Accessible to users with the {@code ADMIN} role or matching the target {@code user} ID.
+   *
+   * @param user Owner of the orders to retrieve.
+   * @param pageable Pagination and sorting parameters.
+   * @return {@link Page} of {@link Order} entities for the user.
+   */
   @PreAuthorize("hasRole('ADMIN') or (#user.getId().toString() == principal.username)")
   public Page<Order> getOrdersByUser(User user, Pageable pageable) {
     return ordersRepository.findAllByUser(user, pageable);
   }
-  
+
+  /**
+   * Retrieves a single order by ID.
+   * Accessible to users with the {@code ADMIN} role or matching {@link #isOwner(long, String)}.
+   *
+   * @param orderId Identifier of the order.
+   * @return Found {@link Order} entity.
+   * @throws ResponseStatusException with status 404 (Not Found) if no order exists with the given ID.
+   */
   @PreAuthorize("hasRole('ADMIN') or @ordersService.isOwner(#orderId, principal.username)")
   public Order getOrder(Long orderId) {
     return ordersRepository.findById(orderId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, NOT_FOUND_MESSAGE));
   }
 
+  /**
+   * Retrieves a paginated list of all orders in the system. Requires the {@code ADMIN} role.
+   *
+   * @param pageable Pagination and sorting parameters.
+   * @return {@link Page} of all {@link Order} entities.
+   */
   @PreAuthorize("hasRole('ADMIN')")
   public Page<Order> findAll(Pageable pageable) {
     return ordersRepository.findAll(pageable);
   }
 
+  /**
+   * Checks whether the given principal username (expected to be a numeric user ID) owns the specified order.
+   *
+   * @param orderId Identifier of the order to check.
+   * @param usernameId Authenticated principal name representing the user ID.
+   * @return {@code true} if the order belongs to the user, {@code false} otherwise.
+   * @throws ResponseStatusException with status 404 (Not Found) if no order exists with {@code orderId}.
+   * @throws NumberFormatException if {@code usernameId} cannot be parsed as a {@code Long}.
+   */
   public boolean isOwner(long orderId, String usernameId) {
 
     Order order = ordersRepository.findById(orderId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, NOT_FOUND_MESSAGE));
@@ -71,6 +105,17 @@ public class OrdersService {
     return order.getUser().getId().equals(Long.valueOf(usernameId));
   }
 
+  /**
+   * Creates and persists an order from the authenticated user's cart, locking cart components by ID,
+   * verifying stock availability, decrementing component stock, and marking the order as {@code FINISHED}.
+   *
+   * @param principal Authenticated security principal whose name is the numeric user ID.
+   * @return Saved {@link Order} entity.
+   * @throws ResponseStatusException with status 400 (Bad Request) if the cart is null or empty,
+   *         404 (Not Found) if the user or a referenced component does not exist, or
+   *         409 (Conflict) if one or more cart items exceed available stock.
+   * @throws NumberFormatException if {@code principal.getName()} is not a valid {@code Long}.
+   */
   @Transactional
   public Order saveOrder(Principal principal) {
 
@@ -117,6 +162,12 @@ public class OrdersService {
     return ordersRepository.save(order);
   }
 
+  /**
+   * Checks whether each cart item's requested quantity fits within the component's current stock.
+   *
+   * @param items Cart items to verify against component stock.
+   * @return List of component names with insufficient stock, or an empty list if all items are available.
+   */
   public List<String> checkItemsAvailability(List<CartItem> items) {
 
     List<String> stockProblems = new ArrayList<>();
@@ -130,7 +181,13 @@ public class OrdersService {
     return stockProblems;
   }
 
-  public OrderItem convertFromCartItemToOrderItem(CartItem cartItem){
+  /**
+   * Builds an {@link OrderItem} from a {@link CartItem}, capturing the component's current name and unit price.
+   *
+   * @param cartItem Source cart item.
+   * @return Constructed {@link OrderItem} entity (not yet persisted).
+   */
+  public OrderItem convertFromCartItemToOrderItem(CartItem cartItem) {
 
     OrderItem orderItem = new OrderItem();
 

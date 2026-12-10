@@ -19,45 +19,88 @@ import jakarta.persistence.OneToOne;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+/**
+ * JPA entity representing a PC hardware component available in the catalog.
+ */
 @Entity
 public class Component {
 
+  /**
+   * Primary key identifier of the component.
+   */
   @Id
   @GeneratedValue(strategy = GenerationType.AUTO)
   private Long id = null;
 
+  /**
+   * Image associated with the component. Removed when the component is deleted or disassociated.
+   */
   @OneToOne(cascade = CascadeType.REMOVE, orphanRemoval = true)
   private Image image;
 
+  /**
+   * Display name of the component (must not be blank).
+   */
   @NotBlank(message = "El nombre del componente es obligatorio")
   private String name;
 
+  /**
+   * Detailed description of the component stored as a {@code TEXT} column (must not be blank).
+   */
   @Column(columnDefinition = "TEXT")
   @NotBlank(message = "La descripción del componente no puede estar vacía")
   private String description;
 
+  /**
+   * Hardware category of the component, persisted as a string enum value.
+   */
   @Enumerated(EnumType.STRING)
   @NotNull(message = "El componente debe tener un tipo")
   private ComponentType type;
 
+  /**
+   * Manufacturer or brand name of the component.
+   */
   @NotBlank(message = "La marca del componente es obligatoria")
   private String brand;
 
+  /**
+   * Unit price of the component.
+   */
   @NotNull(message = "El precio del componente es obligatorio")
   private BigDecimal price;
 
+  /**
+   * Available stock units for the component.
+   */
   @NotNull(message = "El stock del componente es obligatorio")
   private Integer stock;
 
+  /**
+   * Reviews submitted for this component. Operations cascade and orphaned reviews are removed.
+   */
   @OneToMany(mappedBy = "component", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<Review> reviews = new ArrayList<>();
 
+  /**
+   * Cart items referencing this component. Removed when the component is deleted or disassociated.
+   */
   @OneToMany(mappedBy = "component", cascade = CascadeType.REMOVE, orphanRemoval = true)
   private List<CartItem> cartItems = new ArrayList<>();
 
   public Component() {
   }
 
+  /**
+   * Creates a component with its core catalog attributes and an empty review list.
+   *
+   * @param name Component name.
+   * @param description Component description.
+   * @param type Component category.
+   * @param brand Component brand.
+   * @param price Unit price.
+   * @param stock Available stock count.
+   */
   public Component(String name, String description, ComponentType type, String brand, BigDecimal price, Integer stock) {
     super();
     this.name = name;
@@ -69,11 +112,21 @@ public class Component {
     this.reviews = new ArrayList<>();
   }
 
+  /**
+   * Adds a {@link Review} to the component and sets its back-reference to this component.
+   *
+   * @param review Review to add.
+   */
   public void addReview(Review review) {
     reviews.add(review);
     review.setComponent(this);
   }
 
+  /**
+   * Computes the average rating across all reviews of this component, rounded to two decimal places.
+   *
+   * @return Average rating rounded to two decimals, or {@code 0.0} if there are no reviews.
+   */
   public double getAverageRating() {
 
     if (reviews == null || reviews.isEmpty()) {
@@ -88,6 +141,8 @@ public class Component {
     return Math.round((sum / reviews.size()) * 100.0) / 100.0;
 
   }
+
+  // Getters and Setters
 
   public Long getId() {
     return id;

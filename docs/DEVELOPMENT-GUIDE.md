@@ -6,6 +6,7 @@
 * [Tools](#️-tools)
 * [Architecture](#️-architecture)
 * [Quality Control](#-quality-control)
+* [Deployment](#-deployment)
 * [Development Process](#-development-process)
 * [Application Execution and Code Edition](#-application-execution-and-code-edition)
 
@@ -25,17 +26,17 @@ This project includes a full suite of unit, integration, and system tests for bo
 
 The REST API is documented using the OpenAPI Specification and Swagger UI.
 
-CI/CD workflows are configured via GitHub Actions to run tests and perform SonarCloud analysis.
+CI/CD workflows are configured via GitHub Actions to run tests, perform SonarCloud analysis, and upload Docker images and OCI Artifacts to Docker Hub.
 
 ### Summary
 
 | Element | Description |
 |---------|-------------|
 | Architecture | Web SPA with REST API |
-| Technologies | React 19, React Router 8, TypeScript, Java 25, Spring Boot 4, Spring Security (JWT), Spring Data JPA, MapStruct, MySQL 8+|
+| Technologies | React 19, React Router 8, TypeScript, Zustand, Java 25, Spring Boot 4, Spring Security (JWT), Spring Data JPA, MapStruct, MySQL 8+|
 | Tools | VS Code, Postman, MySQL Workbench, Maven 3.9+, Node.js 24.X.X+, npm 11.X.X+, Vite, OpenAPI Specification, Swagger UI |
-| Quality Control | JUnit, Mockito, Testcontainers, REST Assured, Selenium, Vitest, JSDOM, SonarCloud, JaCoCo |
-| Deployment | - |
+| Quality Control | JUnit, Mockito, Testcontainers, REST Assured, Selenium, Vitest, JSDOM, SonarCloud, JaCoCo, Istanbul |
+| Deployment | Docker, Docker Hub |
 | Development Process |  Iterative and incremental using Git, GitHub, GitHub Flow, GitHub Projects, and GitHub Actions |
 
 ## ⚙️ Technologies
@@ -61,6 +62,12 @@ This section describes the technologies powering the PCMod application.
   TypeScript is a typed superset of JavaScript. It was chosen to implement the frontend along with React Router.
   
   [TypeScript Official Site](https://www.typescriptlang.org/)
+
+* ### <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/zustand/zustand-original.svg" width="30" height="30" style="vertical-align: bottom"/> Zustand
+
+  Zustand is a lightweight state management library for React that allows developers to manage and share application state across components. It was chosen because is simple, flexible, and easy to integrate with TypeScript.
+
+  [Zustand Official Site](https://zustand.docs.pmnd.rs/)
 
 ### ⚙️ Backend:
 
@@ -120,7 +127,7 @@ This section describes the tools used to develop the PCMod application.
 
   [Postman Official Site](https://www.postman.com/)
 
-* ### <img src="https://icons.iconarchive.com/icons/papirus-team/papirus-apps/128/mysql-workbench-icon.png" width="20"/> MySQL Workbench
+* ### <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mysql/mysql-original.svg" width="20"/> MySQL Workbench
 
   MySQL Workbench is a visual tool that simplifies MySQL database management and querying while allowing users to create and visualize database diagrams.
 
@@ -236,6 +243,24 @@ This section describes the tools used to develop the PCMod application.
 
   [JaCoCo Official Site](https://www.jacoco.org/jacoco/)
 
+* ### <img src="https://avatars.githubusercontent.com/u/13523395?s=200&v=4" width="20" height="20" style="vertical-align: middle"/> Istanbul
+
+  Istanbul is a JavaScript code coverage tool that measures how much of the source code is executed during automated tests. In PCMod, it generates coverage reports during frontend testing to be uploaded to SonarCloud.
+
+  [Istanbul Official Site](https://istanbul.js.org/)
+
+* ### <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" width="30" height="30" style="vertical-align: middle"/> Docker
+
+  Docker is a platform used to develop, package, and run applications inside lightweight and isolated enviroments. It allows developers to bundle an application with all its dependencies, ensuring consistent behavior across different environments. In PCMod, Docker is used to containerize the application and the MySQL database, simplifying development, deployment, and environment configuration.
+
+  [Docker Official Site](https://www.docker.com/)
+
+* ### <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" width="30" height="30" style="vertical-align: middle"/> Docker Hub
+
+  Docker Hub is a cloud-based container registry used to store, manage, and distribute Docker images. It allows developers to upload, download, and share container images through public or private repositories. In PCMod, Docker Hub is used to store and distribute application images, making them available for deployment and ensuring consistent container versions across environments.
+
+  [Docker Hub Official Site](https://hub.docker.com/)
+
 ### 📄 API Documentation:
 
 * ### <img src="https://cdn.jsdelivr.net/gh/OAI/OpenAPI-Style-Guide@main/graphics/vector/OpenAPI_Specification_Logo_Pantone.svg" width="40"/> OpenAPI Specification
@@ -252,8 +277,6 @@ This section describes the tools used to develop the PCMod application.
 
 ## 🏗️ Architecture
 
-### ⚙️ Deployment
-
 PCMod is divided into three processes:
 
 * Client (Frontend): A React SPA available on port 5173 that communicates with the REST API through HTTP requests. It allows users to interact with the application.
@@ -262,9 +285,78 @@ PCMod is divided into three processes:
 
 Communication between the frontend and backend is carried out using JSON format.
 
+### 🧩 Domain Model
+
+This section describes the entities present in the PCMod application, along with their corresponding attributes. They are represented in the following diagram:
+
+![Domain Model](/docs/img/architecture/domain_model.png)
+
+| Class | Attributes |
+|-------|------------|
+| User | ID (PK), name, surname, username, email, encodedPassword, address, orders, reviews, cart, image, roles |
+| Review | ID (PK), title, message, rating, component (FK), user (FK), date |
+| Component | ID (PK), name, description, type, brand, price, stock, reviews, cartItems, image (FK) |
+| Order | ID (PK), totalPrice, shippingAddress, createdAt, items, status, user (FK), userUsername |
+| OrderItem | ID (PK), order (FK), unitPriceAtPurchase, quantity, component (FK), componentName |
+| Cart | ID (PK), user (FK), items |
+| CartItem | ID (PK), cart (FK), quantity, component (FK) |
+| Image | ID (PK), imageFile |
+
+**NOTE:** *PK = Primary Key | FK = Foreign Key*
+
+Two enumerated types have been added in order to improve maintainability and facilitate future extensions if required:
+
+| Enum | Values |
+|------|--------|
+| OrderStatus | PENDING, PAYMENT_IN_PROGRESS, FINISHED |
+| ComponentType | CPU, GPU, RAM, STORAGE, MOTHERBOARD, PSU, CASE |
+
 ### 🌐 REST API
 
 The REST API is documented using the OpenAPI Specification and Swagger UI. It can be accessed at [PCMod API Documentation](https://raw.githack.com/codeurjc-students/2026-PCMod/main/docs/api/api-docs.html).
+
+The available endpoints of PCMod API are:
+
+| HTTP Method | Endpoints |
+|:-----------:|-----------|
+| GET | `/components/`, `/components/recent`, `/components/{id}`, `/components/{id}/image`, `/components/{id}/reviews/`, `/components/{id}/reviews/has-reviewed`, `/users/1/public`, `/users/me`, `/users/1/image`, `/users/all`, `/cart/`, `/orders/`, `/orders/{id}`, `/orders/all` |
+| POST | `/components/`, `components/{id}/image`, `/components/{id}/reviews/`, `/auth/register`, `/auth/login`, `/auth/logout`, `/users/{id}/image`, `/cart/items/{id}`, `/cart/checkout` |
+| PUT | `/components/{id}`, `/components/{id}/image`, `/components/{componentId}/reviews/{reviewId}`, `/users/{id}`, `/users/{id}/image`, `/cart/` |
+| DELETE | `/components/{id}`, `/components/{componentId}/reviews/{reviewId}`, `/users/{id}`, `/cart/items/{id}`, `/cart/` |
+
+### ⚙️ Server Architecture
+
+PCMod's server-side architecture separates the different layers: controllers (Green), services (Red), repositories (Blue), and domain (Yellow + White).
+
+* **Controllers:** Receive HTTP requests, call the services, and return the corresponding responses.
+* **Services:** Contain the core business logic and functionalities. They communicate with the repositories and perform tasks such as data validation and business operations.
+* **Repositories:** Handle data management and provide access to the data stored in the database.
+* **Domain:** Represents the entities within PCMod, defining their attributes and methods.
+
+![Server Architecture](/docs/img/architecture/server_architecture.png)
+
+### 🖥️ Client Architecture
+
+PCMod's client-side architecture separates the different layers: routes/pages (Brown), components (Purple), store (Red), services (Blue), hooks (Green), and utilities (Yellow).
+
+* **Routes (`@Route`)**: Represent the application's views and pages. They organize the UI components, subscribe to global state, and orchestrate calls to services, hooks, and utilities.
+* **Components (`@Component`)**: Reusable UI building blocks that render specific parts of the interface, handle local user interactions, and connect to the store, services, hooks, or utilities when needed.
+* **Store (`@Store`)**: Manages global client-side application state, sharing user and session data across different routes and components.
+* **Services (`@Service`)**: Handle API communication with the backend, centralizing HTTP requests through a base `http-service`.
+* **Hooks (`@Hook`)**: Encapsulate reusable stateful UI and form logic, bridging views/components with validation and formatting utilities.
+* **Utilities (`@Util`)**: Provide pure helper functions for getting data from forms, data formatting, calculations, and form validation.
+
+The following diagram illustrates the structural relationships between the application routes and the UI components they render (as well as nested component dependencies):
+
+![Client Architecture Components-Pages](/docs/img/architecture/client_architecture_components_pages.png)
+
+This diagram shows how each route interacts with the global store, API services, custom hooks, and utility functions:
+
+![Client Architecture Pages-Logic](/docs/img/architecture/client_architecture_pages_logic.png)
+
+Finally, this diagram details the connections between individual UI components and the underlying logic layers (store, services, hooks, and utilities):
+
+![Client Architecture Components-Logic](/docs/img/architecture/client_architecture_components_logic.png)
 
 ## ✅ Quality Control
 
@@ -274,54 +366,42 @@ In this project, there is a complete test suite for both the frontend and backen
 
 #### Frontend Unit Tests
 
-Frontend unit tests are implemented with Vitest.
-
-* `renders all components`: Checks if calling the getComponents method in components-service returns the components from the database (mocked with sample data).
+Frontend unit tests are implemented with Vitest. They cover page and component rendering, CRUD operations for components, reviews, and users, as well as cart and order logic, all using mocked frontend services.
 
 #### Frontend Integration Tests
 
-Frontend integration tests are implemented with Vitest.
-
-* `check communication between frontend and backend`: Checks the rendering of the list of PC components by calling the REST API.
+Frontend integration tests are implemented with Vitest. They cover pages, components, and frontend services, all using a real backend server.
 
 #### Frontend System Tests
 
-Frontend system tests are implemented with Selenium and JUnit.
-
-* `loadComponentsTest`: Verifies that when opening the web application in a browser, the list of PC components loads correctly from the REST API.
+Frontend system tests are implemented with Selenium and JUnit. They cover pages, components, and frontend services, all using a real backend server and simulating real user interactions.
 
 ### ⚙️ Backend Tests
 
-#### Backend Unit 
+#### Backend Unit Tests
 
-Backend unit tests are implemented with JUnit and Mockito.
-
-* `testComponentsLoad`: Verifies that ComponentsService correctly retrieves the list of PC components from the ComponentsRepository (which is mocked).
+Backend unit tests are implemented with JUnit and Mockito. They cover all service methods, using mocks to simulate server responses.
 
 #### Backend Integration Tests
 
-Backend integration tests are implemented with JUnit and Testcontainers.
-
-* `loadComponents`: Verifies that findAll method in ComponentService returns the correct PC components values when using a real database container.
+Backend integration tests are implemented with JUnit and Testcontainers. They cover all service methods using real repositories and a MySQL database running in a Docker container.
 
 #### Backend System Tests
 
-Backend system tests are implemented with JUnit and REST Assured.
-
-* `getComponents`: Verifies that the REST API response when requesting "/components/" matches the expected values previously loaded into the database. 
+Backend system tests are implemented with JUnit and REST Assured. They cover all REST controller endpoints, using real services with the backend running.
 
 ---
 
- A summary of these tests can be found in the table below:
+A summary of these tests can be found in the table below:
 
 | Test | Quantity | Technologies and tools |
 |------|:--------:|------------------------|
-| Frontend Unit Tests | 1 | Vitest |
-| Frontend Integration Tests | 1 | Vitest |
-| Frontend System Tests | 1 | Selenium, JUnit |
-| Backend Unit Tests | 1 | JUnit, Mockito |
-| Backend Integration Tests | 1 | JUnit, Testcontainers |
-| Backend System Tests | 1 | JUnit, REST Assured |
+| Frontend Unit Tests | 139 | Vitest |
+| Frontend Integration Tests | 124 | Vitest |
+| Frontend System Tests | 106 | Selenium, JUnit |
+| Backend Unit Tests | 129 | JUnit, Mockito |
+| Backend Integration Tests | 163 | JUnit, Testcontainers |
+| Backend System Tests | 132 | JUnit, REST Assured |
 
 The images below are the results of executing the complete test suite with the coverage reports:
 
@@ -331,7 +411,7 @@ The images below are the results of executing the complete test suite with the c
 
   ![Frontend System Tests Execution](/docs/img/testing/frontend_system_tests_execution.png)
 
-  **Note:** Frontend system tests are executed from the backend folder.
+  **Note:** *Frontend system tests are executed from the backend folder.*
 
 * Backend Tests:
 
@@ -350,10 +430,23 @@ The metrics reported by SonarCloud after merging all feature and test branches i
 ![Sonar Analysis Results](/docs/img/sonar_results.png)
 
 The analysis done has reviewed the quality of:
-* Lines of code: 486 (Java: 326 | TypeScript: 147)
-* Functions: 38 (Backend: 27 | Frontend: 11)
-* Classes: 11
-* Files: 18 (Backend: 11 | Frontend: 7)
+* Lines of code: 4822 (Java: 2235 | TypeScript: 2587)
+* Functions: 433 (Backend: 269 | Frontend: 164)
+* Classes: 49
+* Files: 92 (Backend: 47 | Frontend: 45)
+
+## 🌐 Deployment
+
+The `Dockerfile` uses a multi-stage build process. First, it builds the frontend using Node.js. Then, it compiles the backend using Maven and Eclipse Temurin 25, copying the frontend build into `/project/src/main/resources/static/`. Finally, it creates the runtime image using Eclipse Temurin 25 JRE, exposing port 443 and running the generated JAR file.
+
+The `docker-compose.yml` file defines two services:
+* `web`: Runs the published PCMod Docker image, exposing port 443 and configuring the database connection and application passwords through environment variables. It waits for the database health check before starting.
+* `db`: Runs the official MySQL image, configuring the database name and root password through environment variables. It uses the `db_data` volume to persist database data and a health check to ensure MySQL is ready before starting the application.
+
+| Object | Link |
+|--------|------|
+| Image | [Docker Image](https://hub.docker.com/repository/docker/jaimeeg5/pcmod/general) |
+| OCI Artifact | [Docker OCI Artifact](https://hub.docker.com/repository/docker/jaimeeg5/pcmod-compose/general) |
 
 ## 🧑‍💻 Development Process
 
@@ -375,17 +468,17 @@ Development follows GitHub Flow strategy, using the branches main and feature/fi
 * `feature/*`: Branch for new functionalities. It is merged into main once the feature is completed and all tests pass.
 * `fix/*`: Branch for bug fixes. It is merged to main once the bug is resolved and all corresponding tests pass.
 
-Metrics:
+#### Metrics:
 
 | Element | Metric |
 |---------|:--------:|
-| Commits | ~30 |
-| Branches | 7 |
-| Issues | 22 |
+| Commits | ~140 |
+| Branches | 35 |
+| Issues | 61 |
 
-### 🔄 Continuous Integration (CI)
+### 🔄 Continuous Integration and Continuous Delievry (CI/CD)
 
-In the PCMod repository, two CI/CD workflows are active:
+In the PCMod repository, three CI/CD workflows are active:
 
 * Basic Workflow: Triggered on every push to a feature or fix branch.
 
@@ -403,9 +496,33 @@ In the PCMod repository, two CI/CD workflows are active:
   * Frontend system tests.
   * Sonar Cloud analysis.
 
-Both workflows contain the workflow_dispatch trigger, allowing the developer to run them manually without pushing commits or opening a PR.
+* Build and Publish Docker Image and OCI Artifact: Triggered when a PR is merged into main or a release is published.
 
-Additionally, these workflows ignore changes in .md files or the /docs directory.
+  * Determine tag for Docker image and OCI Artifact.
+  * Login to Docker Hub.
+  * Create and push image to Docker Hub.
+  * Push OCI Artifact to Docker Hub.
+
+All the workflows contain the workflow_dispatch trigger, allowing the developer to run them manually without pushing commits, opening a PR, or publishing a release.
+
+Additionally, these testing workflows ignore changes in `.md` files, the `/workflows` directory, the `/docs` directory, the `/docker` directory or `sonar.properties` files.
+
+### 📦 Releases
+
+PCMod releases follows these steps:
+
+1. Ensure all tests pass.
+2. Verify that the SonarCloud quality gate passes.
+3. On GitHub, navigate to "Releases" and click "Draft a new release"
+4. Specify the release title, description, and tag version, and click "Publish release".
+5. Update the version of the app in pom.xml, package.json, and docker-compose.yml.
+
+#### 📅 Releases dates:
+| Release | Date | Features |
+|---------|:----:|----------|
+| 0.1 | 10/12/2026 | CRUD components operations <br> CRUD reviews operations <br> CRUD users operations and login <br> Simulated purchase process (cart and orders) <br> Administration dashboard |
+| 0.2 | - | - |
+| 0.3 | - | - |
 
 ## 🌐 Application Execution and Code Edition
 
@@ -590,6 +707,8 @@ The project is organized as follows:
 
 * `/frontend`: Contains the source files for the client side.
 
+* `/docker`: Contains the Dockerfile, docker-compose.yml and docker-compose-dev.yml.
+
 * `/docs`: Contains REST API specifications and project documentation.
 
 * `/.github`: Contains GitHub Actions workflows files.
@@ -728,13 +847,3 @@ In a third terminal, run the system tests:
 cd backend/pcmod
 ./mvnw test -Dgroups="client-system"
 ```
-
-### 📦 Publish a Release
-
-To publish a release you must follow these steps:
-
-1. Ensure all tests pass.
-2. Verify that the SonarCloud quality gate passes.
-3. On GitHub, navigate to "Releases" and click "Draft a new release"
-4. Specify the release title, description, and tag version, and click "Publish release".
-5. Update the version of the app in pom.xml, package.json, and docker-compose.yml.

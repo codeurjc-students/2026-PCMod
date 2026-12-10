@@ -8,6 +8,8 @@ services:
       - SPRING_DATASOURCE_USERNAME=root
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-password}
       - SPRING_JPA_HIBERNATE_DDL_AUTO=${DB_MODE:-none}
+      - APP_ADMIN_PASSWORD=${APP_ADMIN_PASSWORD:-$2a$10$DuASUp2a9b5lBY7hNSn3Xua1NQHrS9U5P5ZUGcWpRC15oCnMLk3fu}
+      - APP_USER_PASSWORD=${APP_USER_PASSWORD:-$2a$10$PUUXtWmjzWTsCPTMX22PuOb7PpbLxsRRmzwBrWBciF.GVEtKDRmdW}
     depends_on:
       db:
         condition: service_healthy

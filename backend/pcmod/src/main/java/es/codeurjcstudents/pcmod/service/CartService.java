@@ -17,7 +17,10 @@ import es.codeurjcstudents.pcmod.repository.CartRepository;
 import es.codeurjcstudents.pcmod.repository.ComponentsRepository;
 import es.codeurjcstudents.pcmod.repository.UsersRepository;
 
-@Service 
+/**
+ * Service layer for managing shopping {@link Cart} entities, cart items, and DTO conversions.
+ */
+@Service
 public class CartService {
 
   private final CartRepository cartRepository;
@@ -36,29 +39,55 @@ public class CartService {
     this.usersRepository = usersRepository;
     this.componentsRespository = componentsRespository;
   }
-  
-  
+
+  /**
+   * Retrieves the shopping cart for the authenticated user, creating and saving a new one if none exists yet.
+   *
+   * @param principal Authenticated security principal whose name is the numeric user ID.
+   * @return Existing or newly created {@link Cart} for the user.
+   * @throws ResponseStatusException with status 404 (Not Found) if no user exists with the given ID.
+   * @throws NumberFormatException if {@code principal.getName()} cannot be parsed as a {@code Long}.
+   */
   public Cart getCart(Principal principal) {
-    
+
     User user = usersRepository.findById(Long.valueOf(principal.getName())).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND_MESSAGE));
     return cartRepository.findByUser(user).orElseGet(() -> {
       Cart newCart = new Cart(user);
       return cartRepository.save(newCart);
     });
-    
+
   }
 
+  /**
+   * Removes all items from the authenticated user's shopping cart and persists the change.
+   *
+   * @param principal Authenticated security principal whose name is the numeric user ID.
+   * @return Cleared and saved {@link Cart}.
+   * @throws ResponseStatusException with status 404 (Not Found) if no user exists with the given ID.
+   * @throws NumberFormatException if {@code principal.getName()} cannot be parsed as a {@code Long}.
+   */
   public Cart clearCart(Principal principal) {
     Cart cart = getCart(principal);
     cart.clear();
     return cartRepository.save(cart);
   }
 
+  /**
+   * Adds a component with a positive quantity to the authenticated user's cart if it is not already present.
+   *
+   * @param componentId Identifier of the component to add.
+   * @param quantity Positive quantity to add (must be greater than zero).
+   * @param principal Authenticated security principal whose name is the numeric user ID.
+   * @return Updated and saved {@link Cart}.
+   * @throws ResponseStatusException with status 400 (Bad Request) if the component is already in the cart
+   *         or {@code quantity} is less than or equal to zero, or 404 (Not Found) if the user or component does not exist.
+   * @throws NumberFormatException if {@code principal.getName()} cannot be parsed as a {@code Long}.
+   */
   public Cart addProduct(Long componentId, Integer quantity, Principal principal) {
 
     Cart cart = getCart(principal);
     Component component = componentsRespository.findById(componentId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, COMPONENT_NOT_FOUND_MESSAGE));
-    
+
     if (cart.getItems().stream().anyMatch(item -> item.getComponent().getId().equals(componentId))) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El componente ya está en el carro de compra.");
     }
@@ -72,16 +101,36 @@ public class CartService {
     return cartRepository.save(cart);
   }
 
+  /**
+   * Removes a component from the authenticated user's shopping cart and persists the change.
+   *
+   * @param componentId Identifier of the component to remove from the cart.
+   * @param principal Authenticated security principal whose name is the numeric user ID.
+   * @return Updated and saved {@link Cart}.
+   * @throws ResponseStatusException with status 404 (Not Found) if the user or component does not exist.
+   * @throws NumberFormatException if {@code principal.getName()} cannot be parsed as a {@code Long}.
+   */
   public Cart deleteProduct(Long componentId, Principal principal) {
-    
+
     Cart cart = getCart(principal);
     componentsRespository.findById(componentId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, COMPONENT_NOT_FOUND_MESSAGE));
-    
+
     cart.removeItem(componentId);
 
     return cartRepository.save(cart);
   }
 
+  /**
+   * Updates the quantity of an existing item in the authenticated user's cart after verifying item identity
+   * and a positive quantity.
+   *
+   * @param newCartItemData Cart item payload containing item ID, component reference, and new quantity.
+   * @param principal Authenticated security principal whose name is the numeric user ID.
+   * @return Updated and saved {@link Cart}.
+   * @throws ResponseStatusException with status 400 (Bad Request) if no matching item exists in the cart
+   *         or the new quantity is less than or equal to zero, or 404 (Not Found) if the component or user does not exist.
+   * @throws NumberFormatException if {@code principal.getName()} cannot be parsed as a {@code Long}.
+   */
   public Cart updateCart(CartItem newCartItemData, Principal principal) {
 
     componentsRespository.findById(newCartItemData.getComponent().getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, COMPONENT_NOT_FOUND_MESSAGE));
