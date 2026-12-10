@@ -20,7 +20,7 @@ The planned start and delivery dates for each phase are shown below:
 | ----- | :--------: | :-------------------: | :------------------: |
 | Phase 1: Definition of features and user interfaces | 30/06/2026 | 15/09/2026 | 13/07/2026 |
 | Phase 2: Repository, testing and continuous integration | 16/07/2026 | 15/10/2026 | 18/08/2026 |
-| Phase 3: Version 0.1 – Basic functionality and Docker | - | 15/12/2026 | - |
+| Phase 3: Version 0.1 – Basic functionality and Docker | 26/08/2026 | 15/12/2026 | 10/12/2026 |
 | Phase 4: Version 0.2 – Intermediate functionality | - | 01/03/2027 | - |
 | Phase 5: Version 1.0 – Advanced functionality | - | 15/04/2027 | - |
 | Phase 6: Thesis report | - | 15/05/2027 | - |

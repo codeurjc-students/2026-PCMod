@@ -47,7 +47,7 @@ This section describes the content of each designed page and presents the corres
 
 This section describes the entities present in the PCMod application, along with their corresponding attributes. They are represented in the following class diagram:
 
-![Class Diagram](/docs/img/class_diagram.png)
+![Class Diagram](/docs/img/architecture/class_diagram.png)
 
 | Class | Attributes |
 |:------:|------------------|

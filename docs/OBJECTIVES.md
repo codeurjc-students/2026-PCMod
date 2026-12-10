@@ -41,4 +41,4 @@ Finally, the application packaging and publishing process will be carried out us
 * Ensure software quality through automated testing, GitHub Actions workflows, and static code analysis using SonarQube.
 * Containerize the application and publish the Docker image to Docker Hub using GitHub Actions workflows.
 
-⚠️ **NOTE:** *At this stage, the functional and technical objectives of the application have been defined, and development has begun; however, the implementation is not yet functional.*
+⚠️ **NOTE:** *At this stage, the basic functionalities have been developed and are operational. The intermediate and advanced functionalities have not yet been developed.*
