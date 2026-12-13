@@ -96,37 +96,15 @@ public class ReviewsIntegrationTests {
     Review review1 = new Review("Buen procesador.",
     "Buen procesador para gaming.",
     5);
-    reviewsService.createReview(usersRepository.findAll().getFirst().getId(), componentsRepository.findAll().getFirst().getId(), review1);
+    review1.setUser(usersRepository.findAll().getFirst());
+    review1.setComponent(componentsRepository.findAll().getFirst());
+    reviewsRepository.save(review1);
     Review review2 = new Review("Procesador un poco caro.",
     "Buen rendimiento pero precio elevado.", 
     3);
-    reviewsService.createReview(usersRepository.findAll().get(1).getId(), componentsRepository.findAll().getFirst().getId(), review2);
-  }
-
-  @Test 
-  void testCreateReview() {
-    Review newReview = new Review("SSD de calidad", "Muy contento con la compra de este SSD", 4);
-    Review createdReview = reviewsService.createReview(usersRepository.findAll().getFirst().getId(), componentsRepository.findAll().getLast().getId(), newReview);
-
-    assertEquals(newReview.getTitle(), createdReview.getTitle());
-    assertEquals(newReview.getMessage(), createdReview.getMessage());
-    assertEquals(newReview.getRating(), createdReview.getRating());
-    assertEquals(usersRepository.findAll().getFirst().getId(), createdReview.getUser().getId());
-    assertEquals(componentsRepository.findAll().getLast().getId(), createdReview.getComponent().getId());
-  }
-
-  @Test 
-  void testCreateReviewForNoExistingComponent() {
-    Review newReview = new Review("SSD de calidad", "Muy contento con la compra de este SSD", 4);
-   
-    assertThrows(ResponseStatusException.class, () -> reviewsService.createReview(usersRepository.findAll().getFirst().getId(), componentsRepository.findAll().getLast().getId() + 1, newReview));
-  }
-
-  @Test
-  void testCreateReviewForNoExistingUser() {
-    Review newReview = new Review("SSD de calidad", "Muy contento con la compra de este SSD", 4);
-   
-    assertThrows(ResponseStatusException.class, () -> reviewsService.createReview(usersRepository.findAll().getLast().getId() + 1, componentsRepository.findAll().getLast().getId(), newReview));
+    review2.setUser(usersRepository.findAll().getLast());
+    review2.setComponent(componentsRepository.findAll().getFirst());
+    reviewsRepository.save(review2);
   }
 
   @Test

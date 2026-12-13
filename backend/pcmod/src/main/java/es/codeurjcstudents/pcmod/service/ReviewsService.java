@@ -48,31 +48,6 @@ public class ReviewsService {
   }
 
   /**
-   * Associates and persists a {@link Review} for a user and component without duplicate or validation checks;
-   * intended only for sample data seeding.
-   *
-   * @param userId Identifier of the review author.
-   * @param componentId Identifier of the reviewed component.
-   * @param review Review entity to persist.
-   * @return Saved {@link Review} entity.
-   * @throws ResponseStatusException with status 404 (Not Found) if the user or component does not exist.
-   */
-  @Transactional
-  public Review createReview(Long userId, Long componentId, Review review) {
-
-    User user = userRepository.findById(userId)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, USER_NOT_FOUND_MESSAGE));
-
-    Component component = componentRepository.findById(componentId)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, COMPONENT_NOT_FOUND_MESSAGE));
-
-    user.addReview(review);
-    component.addReview(review);
-
-    return reviewRepository.save(review);
-  }
-
-  /**
    * Retrieves a paginated list of reviews belonging to a given component.
    *
    * @param id Identifier of the component.
