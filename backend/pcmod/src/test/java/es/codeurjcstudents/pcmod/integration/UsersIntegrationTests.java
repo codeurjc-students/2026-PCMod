@@ -81,21 +81,6 @@ public class UsersIntegrationTests {
   }
 
   @Test
-  void createUser() {
-    User user = new User("user3", "test", "userTest3", "c/testaddress", "testuser3@example.com",
-        passwordEncoder.encode("pass"), "REGISTERED_USER");
-
-    User createdUser = usersService.createUser(user);
-
-    assertEquals("user3", createdUser.getName());
-    assertEquals("test", createdUser.getSurname());
-    assertEquals("userTest3", createdUser.getUsername());
-    assertEquals("c/testaddress", createdUser.getAddress());
-    assertEquals("testuser3@example.com", createdUser.getEmail());
-
-  }
-
-  @Test 
   void getUser() {
     User user = usersRepository.save(new User("user3", "test", "userTest3", "c/testaddress", "testuser3@example.com",
         passwordEncoder.encode("pass"), "REGISTERED_USER"));

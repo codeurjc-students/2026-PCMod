@@ -49,16 +49,6 @@ public class UsersService {
   }
 
   /**
-   * Persists a {@link User} directly without validation or duplicate checks; intended only for sample data seeding.
-   *
-   * @param user User entity to persist.
-   * @return Saved {@link User} entity.
-   */
-  public User createUser(User user) {
-    return userRepository.save(user);
-  }
-
-  /**
    * Retrieves a user by ID.
    *
    * @param id Identifier of the user.

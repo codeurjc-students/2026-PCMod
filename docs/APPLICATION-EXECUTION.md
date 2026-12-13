@@ -76,12 +76,15 @@ If you want to provide custom configuration values instead of using the defaults
 Create a `.env` file in the directory from which you plan to run PCMod with your desired configuration values:
 
 ```
-DB_URL=jdbc:mysql://localhost:3306/[database_name]
+DB_URL=jdbc:mysql://db/[database_name]?createDatabaseIfNotExist=true
+DB_NAME=[database_name]
 DB_USERNAME=[database_username]
 DB_PASSWORD=[database_password]
 APP_ADMIN_PASSWORD=[BCrypt Hashed Admin Password]
 APP_USER_PASSWORD=[BCrypt Hashed Standard User Password]
 ```
+
+**NOTE:** *When specifying BCrypt hashes, escape each $ character by doubling it ($$) to prevent Docker Compose from interpreting it as a variable interpolation.*
 
 The PCMod Docker OCI artifact can be started in two ways using a personalized configuration:
 
@@ -90,7 +93,7 @@ The PCMod Docker OCI artifact can be started in two ways using a personalized co
 Execute the following command in a terminal inside the directory containing the `.env` file:
 
 ```
-DB_MODE=create docker compose --env-file .env -f oci://jaimeeg5/pcmod-compose:latest up
+DB_MODE=create docker compose --env-file .env -f oci://jaimeeg5/pcmod-compose:[version] up
 ```
 
 #### 📄 Run without initializing the database
@@ -98,7 +101,7 @@ DB_MODE=create docker compose --env-file .env -f oci://jaimeeg5/pcmod-compose:la
 Execute the following command in a terminal inside the directory containing the `.env` file:
 
 ```
-docker compose --env-file .env -f oci://jaimeeg5/pcmod-compose:latest up
+docker compose --env-file .env -f oci://jaimeeg5/pcmod-compose:[version] up
 ```
 
 ### 🌐 Web Access

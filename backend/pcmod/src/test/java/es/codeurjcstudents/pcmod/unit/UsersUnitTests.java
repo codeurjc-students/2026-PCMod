@@ -46,24 +46,6 @@ public class UsersUnitTests {
   private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
   @Test
-  public void testCreateUser() {
-
-    UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, null, null, null);
-
-    User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
-        passwordEncoder.encode("pass"), "REGISTERED_USER");
-
-    when(usersRepository.save(user)).thenReturn(user);
-
-    User actualUser = usersService.createUser(user);
-
-    assertEquals(user, actualUser);
-    verify(usersRepository).save(user);
-
-  }
-
-  @Test
   public void testGetUser() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
