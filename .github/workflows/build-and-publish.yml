@@ -61,7 +61,14 @@ jobs:
       env:
         IMAGE_TAG: ${{ steps.project.outputs.tag }}
       run: |
-        docker compose -f ./docker/docker-compose.yml publish --with-env -y ${{ secrets.DOCKERHUB_USERNAME }}/pcmod-compose:${{ steps.project.outputs.tag }}
+        if [[ "${{ steps.project.outputs.tag }}" == "dev" ]]; then
+          COMPOSE_FILE="./docker/docker-compose-dev.yml"
+        else
+          COMPOSE_FILE="./docker/docker-compose.yml"
+        fi
+
+        docker compose -f "$COMPOSE_FILE" publish --with-env -y "${{ secrets.DOCKERHUB_USERNAME }}/pcmod-compose:${{ steps.project.outputs.tag }}"
+
         if [[ "${{ steps.project.outputs.release }}" == "true" ]]; then
-          IMAGE_TAG=latest docker compose -f ./docker/docker-compose.yml publish --with-env -y ${{ secrets.DOCKERHUB_USERNAME }}/pcmod-compose:latest
+          IMAGE_TAG=latest docker compose -f ./docker/docker-compose.yml publish --with-env -y "${{ secrets.DOCKERHUB_USERNAME }}/pcmod-compose:latest"
         fi
