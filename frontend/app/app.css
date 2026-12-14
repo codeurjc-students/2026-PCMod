@@ -99,7 +99,7 @@ body {
   transform: scaleX(1);
 }
 
-/* Acciones de usuario */
+/* User Actions */
 
 .header-content > .ms-auto {
   display: flex;
@@ -2711,4 +2711,66 @@ body {
     width: 100%;
     max-width: 320px;
   }
+}
+
+.header,
+.header *,
+.footer,
+.footer * {
+  font-weight: 600 !important;
+}
+
+.header svg,
+.footer svg {
+  stroke-width: 1.5px !important;
+}
+
+button,
+button *,
+a.btn,
+a.btn *,
+.btn,
+.btn *,
+.pcmod-button,
+.pcmod-button *,
+.pcmod-danger-button,
+.pcmod-danger-button *,
+.header-btn,
+.header-btn *,
+.menu-option,
+.menu-option *,
+.go-to-payment-button,
+.go-to-payment-button *,
+.quantity-button,
+.quantity-button *,
+.cart-back-button,
+.cart-back-button *,
+#clear-cart-button,
+#clear-cart-button *,
+#edit-component-button,
+#edit-component-button * {
+    font-weight: 1000 !important;
+}
+
+button i,
+button .bi,
+button .fa,
+.btn i,
+.btn .bi,
+.btn .fa,
+.pcmod-button i,
+.pcmod-danger-button i,
+.header-btn i {
+    font-weight: 400 !important;
+}
+
+button svg,
+.btn svg,
+.pcmod-button svg,
+.pcmod-danger-button svg,
+.header-btn svg,
+.go-to-payment-button svg,
+.quantity-button svg,
+.cart-back-button svg {
+    stroke-width: 1.5px !important;
 }
