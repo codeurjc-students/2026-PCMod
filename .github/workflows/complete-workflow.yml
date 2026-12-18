@@ -62,6 +62,10 @@ jobs:
           DB_URL: jdbc:mysql://localhost:3306/pcmod
           DB_USERNAME: root
           DB_PASSWORD: password
+          MAIL_EMAIL: ci@pcmod.invalid
+          MAIL_PASSWORD: dummy
+          SPRING_MAIL_HOST: localhost
+          SPRING_MAIL_PORT: 2525
         run: ./mvnw verify '-Dtest=!es.codeurjcstudents.pcmod.e2e.ui.**'
 
       - name: Save JaCoCo Report
@@ -121,9 +125,13 @@ jobs:
           DB_URL: jdbc:mysql://localhost:3306/pcmod
           DB_USERNAME: root
           DB_PASSWORD: password
+          MAIL_EMAIL: ci@pcmod.invalid
+          MAIL_PASSWORD: dummy
+          SPRING_MAIL_HOST: localhost
+          SPRING_MAIL_PORT: 2525
         run: |
           cd ../backend/pcmod
-          sudo -E ./mvnw spring-boot:run > /dev/null 2>&1 < /dev/null &
+          sudo -E MAIL_EMAIL="$MAIL_EMAIL" MAIL_PASSWORD="$MAIL_PASSWORD" SPRING_MAIL_HOST="$SPRING_MAIL_HOST" SPRING_MAIL_PORT="$SPRING_MAIL_PORT" ./mvnw spring-boot:run > /dev/null 2>&1 < /dev/null &
           
           npx wait-on https-get://localhost:443/api/v1/components/
 
@@ -193,12 +201,16 @@ jobs:
           DB_URL: jdbc:mysql://localhost:3306/pcmod
           DB_USERNAME: root
           DB_PASSWORD: password
+          MAIL_EMAIL: ci@pcmod.invalid
+          MAIL_PASSWORD: dummy
+          SPRING_MAIL_HOST: localhost
+          SPRING_MAIL_PORT: 2525
         run: |
           cd frontend
           npm run dev > /dev/null 2>&1 < /dev/null &
           
           cd ../backend/pcmod
-          sudo -E ./mvnw spring-boot:run > /dev/null 2>&1 < /dev/null &
+          sudo -E MAIL_EMAIL="$MAIL_EMAIL" MAIL_PASSWORD="$MAIL_PASSWORD" SPRING_MAIL_HOST="$SPRING_MAIL_HOST" SPRING_MAIL_PORT="$SPRING_MAIL_PORT" ./mvnw spring-boot:run > /dev/null 2>&1 < /dev/null &
           
           npx wait-on http-get://localhost:5173 https-get://localhost:443/api/v1/components/
           

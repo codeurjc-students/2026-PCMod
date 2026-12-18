@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
@@ -15,12 +16,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import es.codeurjcstudents.pcmod.dto.UserDTO;
 import es.codeurjcstudents.pcmod.dto.UserFullDTO;
 import es.codeurjcstudents.pcmod.dto.UserMapper;
+import es.codeurjcstudents.pcmod.events.EventAction;
+import es.codeurjcstudents.pcmod.events.RegisterEvent;
 import es.codeurjcstudents.pcmod.model.Image;
 import es.codeurjcstudents.pcmod.model.User;
 import es.codeurjcstudents.pcmod.repository.UsersRepository;
@@ -35,17 +39,19 @@ public class UsersService {
   private final ImageService imagesService;
   private final UsersRepository userRepository;
   private final PasswordEncoder passwordEncoder;
+  private final ApplicationEventPublisher eventPublisher;
 
   private static final String EMAIL_REGEX = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$";
   private static final String PASS_REGEX = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&\\-_])[A-Za-z\\d@$!%*?&\\-_]{8,}$";
   private static final String NOT_FOUND_MESSAGE = "Usuario no encontrado.";
 
   public UsersService(UsersRepository userRepository, PasswordEncoder passwordEncoder, UserMapper userMapper,
-      ImageService imagesService) {
+      ImageService imagesService, ApplicationEventPublisher eventPublisher) {
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
     this.userMapper = userMapper;
     this.imagesService = imagesService;
+    this.eventPublisher = eventPublisher;
   }
 
   /**
@@ -97,6 +103,7 @@ public class UsersService {
    * @return Saved {@link User} entity.
    * @throws ResponseStatusException with status 400 (Bad Request) if validation fails.
    */
+  @Transactional
   public User register(User user, String rawPassword) {
 
     List<String> errors = validateUser(user, rawPassword, null);
@@ -108,7 +115,12 @@ public class UsersService {
     User userToSave = new User(user.getName(), user.getSurname(), user.getUsername(), user.getAddress(),
         user.getEmail(), passwordEncoder.encode(rawPassword), "REGISTERED_USER");
 
-    return userRepository.save(userToSave);
+    User savedUser = userRepository.save(userToSave);
+
+    RegisterEvent registerEvent = new RegisterEvent(EventAction.USER_CREATED, savedUser.getName(), savedUser.getEmail());
+    eventPublisher.publishEvent(registerEvent);
+
+    return savedUser;
   }
 
 /**

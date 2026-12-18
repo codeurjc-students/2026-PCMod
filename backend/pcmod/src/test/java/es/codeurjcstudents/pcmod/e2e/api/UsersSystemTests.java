@@ -9,6 +9,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
+import static org.mockito.ArgumentMatchers.any;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -17,6 +22,8 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
+import es.codeurjcstudents.pcmod.service.EmailService;
+
 @Tag("server-system")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
@@ -24,6 +31,9 @@ public class UsersSystemTests {
 
   @LocalServerPort
   private int port;
+
+  @MockitoBean
+  private EmailService emailService;
 
   @BeforeEach
   public void setup() {
@@ -278,7 +288,7 @@ public class UsersSystemTests {
   }
 
   @Test
-  public void register() {
+  public void registerAndSendEmail() {
     given()
         .header("Content-Type", "application/json")
         .body("""
@@ -300,6 +310,31 @@ public class UsersSystemTests {
         .body("address", equalTo("c/ example 3"))
         .body("email", equalTo("register.user@example.com"))
         .body("roles[0]", equalTo("REGISTERED_USER"));
+
+    verify(emailService, times(1)).sendWelcomeEmail(any(), any());
+  }
+
+  @Test
+  public void registerFailedWithoutSendingEmail() {
+      given()
+          .header("Content-Type", "application/json")
+          .body("""
+              {
+                "name": "user",
+                "surname": "example",
+                "username": "user_example",
+                "address" : "c/example_address 1",
+                "email": "user@example.com",
+                "password": "R3gister_user_pass"
+              }
+              """)
+          .when().post("auth/register")
+          .then().statusCode(400).contentType(ContentType.JSON)
+          .body("status", equalTo(400))
+          .body("message", containsString("El nombre de usuario ya existe."))
+          .body("message", containsString("El email ya existe."));
+
+      verify(emailService, never()).sendWelcomeEmail(any(), any());
   }
 
   @Test
