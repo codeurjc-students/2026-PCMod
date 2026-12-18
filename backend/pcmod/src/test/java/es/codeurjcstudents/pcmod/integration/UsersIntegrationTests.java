@@ -11,12 +11,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
@@ -31,19 +35,26 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import es.codeurjcstudents.pcmod.events.EventAction;
+import es.codeurjcstudents.pcmod.events.RegisterEvent;
 import es.codeurjcstudents.pcmod.model.Image;
 import es.codeurjcstudents.pcmod.model.User;
 import es.codeurjcstudents.pcmod.repository.UsersRepository;
+import es.codeurjcstudents.pcmod.service.EmailService;
 import es.codeurjcstudents.pcmod.service.UsersService;
 
 @Tag("server-integration")
 @SpringBootTest
 @Testcontainers
+@Import(UsersIntegrationTests.EventRecorderConfig.class)
 public class UsersIntegrationTests {
 
   private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
@@ -62,6 +73,37 @@ public class UsersIntegrationTests {
     registry.add("spring.datasource.username", mysqlContainer::getUsername);
     registry.add("spring.datasource.password", mysqlContainer::getPassword);
     registry.add("spring.datasource.driver-class-name", mysqlContainer::getDriverClassName);
+    
+    registry.add("spring.mail.host", () -> "localhost");
+    registry.add("spring.mail.port", () -> "2525");
+    registry.add("spring.mail.username", () -> "dummy");
+    registry.add("spring.mail.password", () -> "dummy");
+    registry.add("MAIL_EMAIL", () -> "ci@pcmod.invalid");
+  }
+
+  @TestConfiguration
+  static class EventRecorderConfig {
+    @Bean
+    EventRecorder eventRecorder() {
+      return new EventRecorder();
+    }
+  }
+
+  static class EventRecorder {
+    private final List<RegisterEvent> events = new CopyOnWriteArrayList<>();
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onRegisterEvent(RegisterEvent event) {
+      events.add(event);
+    }
+
+    List<RegisterEvent> getEvents() {
+      return events;
+    }
+
+    void clear() {
+      events.clear();
+    }
   }
 
   @Autowired
@@ -70,9 +112,16 @@ public class UsersIntegrationTests {
   @Autowired
   private UsersRepository usersRepository;
 
+  @Autowired
+  private EventRecorder eventRecorder;
+
+  @MockitoBean
+  private EmailService emailService;
+
   @BeforeEach
   void setUp() {
     SecurityContextHolder.clearContext();
+    eventRecorder.clear();
     usersRepository.deleteAll();
     usersRepository.save(new User("user1", "test", "userTest1", "c/testaddress", "testuser1@example.com",
         passwordEncoder.encode("pass"), "REGISTERED_USER"));
@@ -110,7 +159,7 @@ public class UsersIntegrationTests {
         new UsernamePasswordAuthenticationToken(
             org.springframework.security.core.userdetails.User.withUsername(admin.getId().toString())
                 .password("").authorities("ROLE_ADMIN").build(),
-            null, java.util.List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+            null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
 
     assertThrows(ResponseStatusException.class, () -> usersService.getUser(99L));
 
@@ -162,7 +211,7 @@ public class UsersIntegrationTests {
         new UsernamePasswordAuthenticationToken(
             org.springframework.security.core.userdetails.User.withUsername(admin.getId().toString())
                 .password("").authorities("ROLE_ADMIN").build(),
-            null, java.util.List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+            null, List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
 
     assertDoesNotThrow(() -> usersService.getUser(user.getId()));
     assertDoesNotThrow(() -> usersService.getUser(admin.getId()));
@@ -221,7 +270,7 @@ public class UsersIntegrationTests {
         new UsernamePasswordAuthenticationToken(
             org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
                 .password("").authorities("ROLE_REGISTERED_USER").build(),
-            null, java.util.List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+            null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
     usersService.addUserImage(user.getId(), imageFile);
 
     SecurityContextHolder.clearContext();
@@ -292,6 +341,38 @@ public class UsersIntegrationTests {
 
     assertThrows(ResponseStatusException.class, () -> usersService.register(newUser, "pass"));
     assertEquals(2, usersRepository.count());
+  }
+
+  @Test
+  void RegisterPublishEvent() throws InterruptedException {
+    User newUser = new User("user", "test", "userTest2", "c/testAddress", "testuser2@example.com", null,
+        "REGISTERED_USER");
+
+    User savedUser = usersService.register(newUser, "R3gister_Test_Pass");
+
+    assertEquals("user", savedUser.getName());
+    assertEquals("testuser2@example.com", savedUser.getEmail());
+
+    long deadline = System.currentTimeMillis() + 3000;
+    while (eventRecorder.getEvents().isEmpty() && System.currentTimeMillis() < deadline) {
+      Thread.sleep(50);
+    }
+
+    assertEquals(1, eventRecorder.getEvents().size());
+    assertEquals(EventAction.USER_CREATED, eventRecorder.getEvents().get(0).action());
+    assertEquals("user", eventRecorder.getEvents().get(0).name());
+    assertEquals("testuser2@example.com", eventRecorder.getEvents().get(0).email());
+  }
+
+  @Test
+  void InvalidCredentialsRegisterDoesNotPublichEvent() throws InterruptedException {
+    User invalidUser = new User("user", "test", "userTest2", "c/testAddress", "testuser2@example.com", null,
+        "REGISTERED_USER");
+
+    assertThrows(ResponseStatusException.class, () -> usersService.register(invalidUser, "errorPass"));
+
+    Thread.sleep(300);
+    assertTrue(eventRecorder.getEvents().isEmpty());
   }
 
   @Test

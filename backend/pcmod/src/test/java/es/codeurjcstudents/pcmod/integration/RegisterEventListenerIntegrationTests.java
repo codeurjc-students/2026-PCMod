@@ -1,0 +1,132 @@
+package es.codeurjcstudents.pcmod.integration;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Properties;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.containers.MySQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import es.codeurjcstudents.pcmod.events.EventAction;
+import es.codeurjcstudents.pcmod.events.RegisterEvent;
+import jakarta.mail.Address;
+import jakarta.mail.BodyPart;
+import jakarta.mail.Message;
+import jakarta.mail.Multipart;
+import jakarta.mail.Session;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
+
+@Tag("server-integration")
+@SpringBootTest
+@Testcontainers
+public class RegisterEventListenerIntegrationTests {
+
+  @Container
+  private static final MySQLContainer<?> mysqlContainer = new MySQLContainer<>("mysql:8.4")
+      .withDatabaseName("TestDB")
+      .withUsername("TestDBUser")
+      .withPassword("TestDBPassword");
+
+  @DynamicPropertySource
+  static void configureProperties(DynamicPropertyRegistry registry) {
+    registry.add("spring.datasource.url",
+        () -> mysqlContainer.getJdbcUrl() + "?useSSL=false&allowPublicKeyRetrieval=true");
+    registry.add("spring.datasource.username", mysqlContainer::getUsername);
+    registry.add("spring.datasource.password", mysqlContainer::getPassword);
+    registry.add("spring.datasource.driver-class-name", mysqlContainer::getDriverClassName);
+
+    registry.add("spring.mail.host", () -> "localhost");
+    registry.add("spring.mail.port", () -> "2525");
+    registry.add("spring.mail.username", () -> "dummy");
+    registry.add("spring.mail.password", () -> "dummy");
+    registry.add("MAIL_EMAIL", () -> "ci@pcmod.invalid");
+  }
+
+  @Autowired
+  private ApplicationEventPublisher eventPublisher;
+
+  @Autowired
+  private TransactionTemplate transactionTemplate;
+
+  @MockitoBean
+  private JavaMailSender mailSender;
+
+  private MimeMessage mimeMessage;
+
+  @BeforeEach
+  void setUp() {
+    mimeMessage = new MimeMessage(Session.getInstance(new Properties()));
+    when(mailSender.createMimeMessage()).thenReturn(mimeMessage);
+  }
+
+  private String extractHtmlContent(Object content) throws Exception {
+    if (content instanceof String text) {
+      return text;
+    }
+    if (content instanceof Multipart multipart) {
+      for (int i = 0; i < multipart.getCount(); i++) {
+        BodyPart part = multipart.getBodyPart(i);
+        if (part.isMimeType("text/html")) {
+          return part.getContent().toString();
+        }
+        String nested = extractHtmlContent(part.getContent());
+        if (!nested.isBlank()) {
+          return nested;
+        }
+      }
+    }
+    return "";
+  }
+
+  @Test
+  void handleUserRegisteredSendsWelcomeEmailWhenUserCreated() throws Exception {
+    transactionTemplate.executeWithoutResult(status ->
+        eventPublisher.publishEvent(new RegisterEvent(
+            EventAction.USER_CREATED,
+            "userTestName",
+            "testuser@example.com")));
+
+    Thread.sleep(500);
+
+    verify(mailSender).send(mimeMessage);
+    mimeMessage.saveChanges();
+
+    Address[] to = mimeMessage.getRecipients(Message.RecipientType.TO);
+    assertEquals(1, to.length);
+    assertEquals("testuser@example.com", ((InternetAddress) to[0]).getAddress());
+
+    String htmlContent = extractHtmlContent(mimeMessage.getContent());
+    assertTrue(htmlContent.contains("userTestName"));
+  }
+
+  @Test
+  void testHandleUserRegisteredDoesNothingWhenActionIsNotUserCreated() throws InterruptedException {
+    transactionTemplate.executeWithoutResult(status ->
+        eventPublisher.publishEvent(new RegisterEvent(
+            null,
+            "userTestName",
+            "testuser@example.com")));
+
+    Thread.sleep(300);
+
+    verify(mailSender, never()).send(any(MimeMessage.class));
+  }
+}

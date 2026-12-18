@@ -2,6 +2,8 @@ package es.codeurjcstudents.pcmod.unit;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
@@ -34,6 +36,8 @@ import javax.sql.rowset.serial.SerialBlob;
 import java.util.Arrays;
 import java.util.List;
 
+import es.codeurjcstudents.pcmod.events.EventAction;
+import es.codeurjcstudents.pcmod.events.RegisterEvent;
 import es.codeurjcstudents.pcmod.model.Image;
 import es.codeurjcstudents.pcmod.model.User;
 import es.codeurjcstudents.pcmod.repository.UsersRepository;
@@ -49,7 +53,7 @@ public class UsersUnitTests {
   public void testGetUser() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, null, null, null);
+    UsersService usersService = new UsersService(usersRepository, null, null, null, null);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
         passwordEncoder.encode("pass"), "REGISTERED_USER");
@@ -67,7 +71,7 @@ public class UsersUnitTests {
   public void testGetUserException() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, null, null, null);
+    UsersService usersService = new UsersService(usersRepository, null, null, null, null);
 
     when(usersRepository.findById(1L)).thenReturn(java.util.Optional.empty());
 
@@ -80,7 +84,7 @@ public class UsersUnitTests {
   @Test
   public void testUsersLoad() {
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, null, null, null);
+    UsersService usersService = new UsersService(usersRepository, null, null, null, null);
     Pageable pageable = mock(Pageable.class);
 
     List<User> userList = Arrays.asList(new User(), new User());
@@ -97,7 +101,7 @@ public class UsersUnitTests {
   public void testGetImageFile() throws Exception {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     Resource expectedImage = new ClassPathResource("/sample_images/user.png");
     Blob imageBlob = new SerialBlob(expectedImage.getInputStream().readAllBytes());
@@ -114,7 +118,7 @@ public class UsersUnitTests {
   public void testGetVoidImageFile() throws SQLException {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     when(usersRepository.findImageById(1L)).thenReturn(java.util.Optional.empty());
 
@@ -126,18 +130,19 @@ public class UsersUnitTests {
 
   @Test
   public void testRegister() {
-
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, eventPublisher);
 
+    String rawPassword = "R3gister_Test_Pass";
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
         null, "");
 
     User userToSave = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
-        passwordEncoder.encode("R3gister_Test_Pass"), "REGISTERED_USER");
+        passwordEncoder.encode(rawPassword), "REGISTERED_USER");
     when(usersRepository.save(any(User.class))).thenReturn(userToSave);
 
-    User userSaved = usersService.register(user, "R3gister_Test_Pass");
+    User userSaved = usersService.register(user, rawPassword);
 
     assertEquals(user.getUsername(), userSaved.getUsername());
     assertEquals(user.getName(), userSaved.getName());
@@ -154,7 +159,7 @@ public class UsersUnitTests {
   public void testVoidCredentialsRegister() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User user = new User("", "", "", "", "",
         null, "");
@@ -168,7 +173,7 @@ public class UsersUnitTests {
   public void testNullCredentialsRegister() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User user = new User(null, null, null, null, null,
         null, "");
@@ -182,7 +187,7 @@ public class UsersUnitTests {
   public void testExistingCredentialsRegister() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
         null, "");
@@ -199,7 +204,7 @@ public class UsersUnitTests {
   public void testBadFormatCredentialsRegister() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "test@email",
         null, "");
@@ -209,10 +214,48 @@ public class UsersUnitTests {
   }
 
   @Test
+  public void testRegisterPublishEvent() {
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, eventPublisher);
+
+    String rawPassword = "R3gister_Test_Pass";
+    User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
+        null, "");
+
+    User userToSave = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
+        passwordEncoder.encode(rawPassword), "REGISTERED_USER");
+    when(usersRepository.save(any(User.class))).thenReturn(userToSave);
+
+    User userSaved = usersService.register(user, rawPassword);
+
+    ArgumentCaptor<RegisterEvent> eventCaptor = ArgumentCaptor.forClass(RegisterEvent.class);
+    verify(eventPublisher).publishEvent(eventCaptor.capture());
+
+    RegisterEvent publishedEvent = eventCaptor.getValue();
+    assertEquals(EventAction.USER_CREATED, publishedEvent.action());
+    assertEquals(userSaved.getName(), publishedEvent.name());
+    assertEquals(userSaved.getEmail(), publishedEvent.email());
+  }
+
+  @Test
+  public void testInvalidCredentialsRegisterDoesNotPublishEvent() {
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, eventPublisher);
+
+    User user = new User("", "", "", "", "", null, "");
+
+    assertThrows(ResponseStatusException.class, () -> usersService.register(user, ""));
+    verify(usersRepository, never()).save(any(User.class));
+    verify(eventPublisher, never()).publishEvent(any());
+  }
+
+  @Test
   public void testValidation() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
         null, "");
@@ -227,7 +270,7 @@ public class UsersUnitTests {
   public void testVoidCredentialsValidation() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User user = new User("", "", "", "", "",
         null, "");
@@ -247,7 +290,7 @@ public class UsersUnitTests {
   public void testNullCredentialsValidation() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User user = new User(null, null, null, null, null,
         null, "");
@@ -267,7 +310,7 @@ public class UsersUnitTests {
   public void testExistingCredentialsValidation() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
         null, "");
@@ -288,7 +331,7 @@ public class UsersUnitTests {
   public void testBadFormatCredentialsValidation() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "test@email",
         null, "");
@@ -306,7 +349,7 @@ public class UsersUnitTests {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
     ImageService imageService = mock(ImageService.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, imageService);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, imageService, null);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
         passwordEncoder.encode("R3gister_Test_Pass"), "REGISTERED_USER");
@@ -332,7 +375,7 @@ public class UsersUnitTests {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
     ImageService imageService = mock(ImageService.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, imageService);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, imageService, null);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
         passwordEncoder.encode("R3gister_Test_Pass"), "REGISTERED_USER");
@@ -351,7 +394,7 @@ public class UsersUnitTests {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
     ImageService imageService = mock(ImageService.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, imageService);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, imageService, null);
 
     Resource originalResource = new ClassPathResource("/sample_images/user.png");
     MockMultipartFile originalImageFile = new MockMultipartFile("imageFile", "user.png", "image/png",
@@ -387,7 +430,7 @@ public class UsersUnitTests {
   public void testDeleteUser() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, null, null, null);
+    UsersService usersService = new UsersService(usersRepository, null, null, null, null);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
         passwordEncoder.encode("pass"), "REGISTERED_USER");
@@ -404,7 +447,7 @@ public class UsersUnitTests {
   public void testDeleteUserNotFound() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, null, null, null);
+    UsersService usersService = new UsersService(usersRepository, null, null, null, null);
 
     when(usersRepository.findById(1L)).thenReturn(java.util.Optional.empty());
 
@@ -418,7 +461,7 @@ public class UsersUnitTests {
   public void testUpdate() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User originalUser = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
         passwordEncoder.encode("R3gister_Test_Pass"), "REGISTERED_USER");
@@ -447,7 +490,7 @@ public class UsersUnitTests {
   public void testUpdateUserNotFound() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, null, null, null);
+    UsersService usersService = new UsersService(usersRepository, null, null, null, null);
 
     when(usersRepository.findById(1L)).thenReturn(java.util.Optional.empty());
 
@@ -461,7 +504,7 @@ public class UsersUnitTests {
   public void testVoidCredentialsUpdate() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User user = new User("", "", "", "", "",
         null, "");
@@ -476,7 +519,7 @@ public class UsersUnitTests {
   public void testNullCredentialsUpdate() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User user = new User(null, null, null, null, null,
         null, "");
@@ -491,7 +534,7 @@ public class UsersUnitTests {
   public void testExistingCredentialsUpdate() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User originalUser = new User("originalUser", "test", "originalUserTest", "c/testaddress",
         "originaltestuser@example.com", null, "");
@@ -512,7 +555,7 @@ public class UsersUnitTests {
   public void testBadFormatCredentialsUpdate() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "test@email",
         null, "");
@@ -526,7 +569,7 @@ public class UsersUnitTests {
   public void testUpdateKeepsExistingPasswordWhenEmpty() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
     String encodedPassword = passwordEncoder.encode("Existing_Pass1");
 
     User originalUser = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
@@ -548,7 +591,7 @@ public class UsersUnitTests {
   public void testUpdateValidation() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
         null, "");
@@ -564,7 +607,7 @@ public class UsersUnitTests {
   public void testExistingCredentialsUpdateValidation() {
 
     UsersRepository usersRepository = mock(UsersRepository.class);
-    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null);
+    UsersService usersService = new UsersService(usersRepository, passwordEncoder, null, null, null);
 
     User originalUser = new User("originalUser", "test", "originalUserTest", "c/testaddress",
         "originaltestuser@example.com",
