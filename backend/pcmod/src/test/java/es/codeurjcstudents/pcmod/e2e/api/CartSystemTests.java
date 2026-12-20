@@ -6,12 +6,17 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import es.codeurjcstudents.pcmod.service.EmailService;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 @Tag("server-system")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -20,6 +25,9 @@ public class CartSystemTests {
 
   @LocalServerPort
   private int port;
+
+  @MockitoBean
+  private EmailService emailService;
 
   @BeforeEach
   public void setup() {
@@ -401,7 +409,7 @@ public class CartSystemTests {
   }
 
   @Test 
-  public void checkoutAsLoggedInWithCartAndProducts() {
+  public void checkoutAsLoggedInWithCartAndProductsAndSendConfirmationEmail() {
     String authToken = given()
     .header("Content-Type", "application/json")
     .body("""
@@ -435,6 +443,8 @@ public class CartSystemTests {
       .when().get("orders/")
       .then().statusCode(200).contentType(ContentType.JSON)
       .body("numberOfElements", equalTo(2));
+
+    verify(emailService, times(1)).sendPurchaseConfirmationEmail(any(), any(), any());
   }
 
   @Test 

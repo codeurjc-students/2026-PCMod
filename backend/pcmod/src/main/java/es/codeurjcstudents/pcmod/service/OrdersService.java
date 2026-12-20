@@ -4,10 +4,12 @@ import java.math.BigDecimal;
 import java.security.Principal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -19,6 +21,9 @@ import org.springframework.web.server.ResponseStatusException;
 import es.codeurjcstudents.pcmod.dto.OrderDTO;
 import es.codeurjcstudents.pcmod.dto.OrderMapper;
 import es.codeurjcstudents.pcmod.enums.OrderStatus;
+import es.codeurjcstudents.pcmod.events.EventAction;
+import es.codeurjcstudents.pcmod.events.PurchaseCompletedEvent;
+import es.codeurjcstudents.pcmod.events.RegisterEvent;
 import es.codeurjcstudents.pcmod.model.Cart;
 import es.codeurjcstudents.pcmod.model.CartItem;
 import es.codeurjcstudents.pcmod.model.Component;
@@ -39,17 +44,19 @@ public class OrdersService {
   private final OrderMapper orderMapper;
   private final UsersRepository usersRepository;
   private final ComponentsRepository componentsRepository;
+  private final ApplicationEventPublisher eventPublisher;
 
   private static final String NOT_FOUND_MESSAGE = "Pedido no encontrado.";
   private static final String USER_NOT_FOUND_MESSAGE = "Usuario no encontrado";
   private static final String COMPONENT_NOT_FOUND = "Componente no encontrado";
   private static final String EMPTY_CART_MESSAGE = "El carro de compra está vacío";
 
-  public OrdersService(OrdersRepository ordersRepository, OrderMapper orderMapper, UsersRepository usersRepository, ComponentsRepository componentsRepository) {
+  public OrdersService(OrdersRepository ordersRepository, OrderMapper orderMapper, UsersRepository usersRepository, ComponentsRepository componentsRepository, ApplicationEventPublisher eventPublisher) {
     this.ordersRepository = ordersRepository;
     this.orderMapper = orderMapper;
     this.usersRepository = usersRepository;
     this.componentsRepository = componentsRepository;
+    this.eventPublisher = eventPublisher;
   }
 
   /**
@@ -159,7 +166,14 @@ public class OrdersService {
     order.setCreatedAt(LocalDateTime.now(ZoneId.of("Europe/Madrid")));
     order.setStatus(OrderStatus.FINISHED);
 
-    return ordersRepository.save(order);
+    Order savedOrder = ordersRepository.save(order);
+
+    String formattedDate = savedOrder.getCreatedAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy-HH:mm"));
+    String purchaseIdString = "#" + savedOrder.getId() + "-" + formattedDate + "-" + savedOrder.getUserUsername();
+    PurchaseCompletedEvent purchaseEvent = new PurchaseCompletedEvent(EventAction.PURCHASE_COMPLETED, user.getName(), user.getEmail(), purchaseIdString);
+    eventPublisher.publishEvent(purchaseEvent);
+
+    return savedOrder;
   }
 
   /**

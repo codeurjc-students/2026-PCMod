@@ -8,12 +8,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -21,6 +24,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -28,6 +34,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import es.codeurjcstudents.pcmod.enums.ComponentType;
 import es.codeurjcstudents.pcmod.enums.OrderStatus;
+import es.codeurjcstudents.pcmod.events.EventAction;
+import es.codeurjcstudents.pcmod.events.PurchaseCompletedEvent;
 import es.codeurjcstudents.pcmod.model.Cart;
 import es.codeurjcstudents.pcmod.model.CartItem;
 import es.codeurjcstudents.pcmod.model.Component;
@@ -39,6 +47,7 @@ import es.codeurjcstudents.pcmod.repository.ComponentsRepository;
 import es.codeurjcstudents.pcmod.repository.OrdersRepository;
 import es.codeurjcstudents.pcmod.repository.UsersRepository;
 import es.codeurjcstudents.pcmod.service.CartService;
+import es.codeurjcstudents.pcmod.service.EmailService;
 import es.codeurjcstudents.pcmod.service.OrdersService;
 
 @Tag("server-integration")
@@ -60,6 +69,37 @@ public class CartIntegrationTests {
     registry.add("spring.datasource.username", mysqlContainer::getUsername);
     registry.add("spring.datasource.password", mysqlContainer::getPassword);
     registry.add("spring.datasource.driver-class-name", mysqlContainer::getDriverClassName);
+    
+    registry.add("spring.mail.host", () -> "localhost");
+    registry.add("spring.mail.port", () -> "2525");
+    registry.add("spring.mail.username", () -> "dummy");
+    registry.add("spring.mail.password", () -> "dummy");
+    registry.add("MAIL_EMAIL", () -> "ci@pcmod.invalid");
+  }
+
+  @TestConfiguration
+  static class EventRecorderConfig {
+    @Bean
+    EventRecorder eventRecorder() {
+      return new EventRecorder();
+    }
+  }
+
+  static class EventRecorder {
+    private final List<PurchaseCompletedEvent> events = new CopyOnWriteArrayList<>();
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onCheckoutEvent(PurchaseCompletedEvent event) {
+      events.add(event);
+    }
+
+    List<PurchaseCompletedEvent> getEvents() {
+      return events;
+    }
+
+    void clear() {
+      events.clear();
+    }
   }
 
   @Autowired 
@@ -80,6 +120,12 @@ public class CartIntegrationTests {
   @Autowired
   private UsersRepository usersRepository;
 
+  @Autowired
+  private EventRecorder eventRecorder;
+
+  @MockitoBean
+  private EmailService emailService;
+
   private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
   @BeforeEach
@@ -88,6 +134,7 @@ public class CartIntegrationTests {
     cartRepository.deleteAll();
     usersRepository.deleteAll();
     componentsRepository.deleteAll();
+    eventRecorder.clear();
 
     Component component1 = componentsRepository.save(new Component("AMD Ryzen 7 7800X3D",
         "8 núcleos y 16 hilos ideales para gaming\r\n" + //
@@ -358,6 +405,57 @@ public class CartIntegrationTests {
 
     assertThrows(ResponseStatusException.class, () -> ordersService.saveOrder(SecurityContextHolder.getContext().getAuthentication()));
     assertEquals(0, orderRepository.count());
+  }
+
+  @Test
+  void testCheckoutPublishEvent() throws InterruptedException {
+      User newUser = new User("user", "test", "userTestEmail", "c/testAddress",
+          "testuserEmail@example.com", null, "REGISTERED_USER");
+      usersRepository.save(newUser);
+
+      SecurityContextHolder.getContext().setAuthentication(
+          new UsernamePasswordAuthenticationToken(
+              org.springframework.security.core.userdetails.User.withUsername(newUser.getId().toString())
+                  .password("").authorities("ROLE_REGISTERED_USER").build(),
+              null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+
+      Cart cart = new Cart(newUser);
+      newUser.setCart(cart);
+      Component component = componentsRepository.findAll().getFirst();
+      cart.addItem(new CartItem(cart, component, 1));
+      cartRepository.save(cart);
+
+      ordersService.saveOrder(SecurityContextHolder.getContext().getAuthentication());
+
+      long deadline = System.currentTimeMillis() + 3000;
+      while (eventRecorder.getEvents().isEmpty() && System.currentTimeMillis() < deadline) {
+          Thread.sleep(50);
+      }
+
+      assertEquals(1, eventRecorder.getEvents().size());
+      assertEquals(EventAction.PURCHASE_COMPLETED, eventRecorder.getEvents().get(0).action());
+      assertEquals("user", eventRecorder.getEvents().get(0).name());
+      assertEquals("testuserEmail@example.com", eventRecorder.getEvents().get(0).email());
+      assertTrue(eventRecorder.getEvents().get(0).purchaseIdString().contains("userTestEmail"));
+  }
+
+  @Test
+  void testInvalidCheckoutDoesNotPublishEvent() throws InterruptedException {
+      User user = new User("user", "test", "userTestEmail2", "c/testAddress",
+          "testuserEmail2@example.com", null, "REGISTERED_USER");
+      usersRepository.save(user);
+
+      SecurityContextHolder.getContext().setAuthentication(
+          new UsernamePasswordAuthenticationToken(
+              org.springframework.security.core.userdetails.User.withUsername(user.getId().toString())
+                  .password("").authorities("ROLE_REGISTERED_USER").build(),
+              null, List.of(new SimpleGrantedAuthority("ROLE_REGISTERED_USER"))));
+
+      assertThrows(ResponseStatusException.class, () -> ordersService.saveOrder(SecurityContextHolder.getContext().getAuthentication()));
+
+      Thread.sleep(300);
+
+      assertTrue(eventRecorder.getEvents().isEmpty());
   }
 
   @Test 
