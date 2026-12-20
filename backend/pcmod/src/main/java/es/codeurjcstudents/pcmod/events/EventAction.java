@@ -1,5 +1,6 @@
 package es.codeurjcstudents.pcmod.events;
 
 public enum EventAction {
-  USER_CREATED
+  USER_CREATED,
+  PURCHASE_COMPLETED
 }

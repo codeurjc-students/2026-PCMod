@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bienvenido a PCMod</title>
+  <style>
+    :root {
+      --font-sans: 'Courier New', Courier, monospace, sans-serif;
+      --color-ink: #1b2b1d;
+      --color-muted: #66564c;
+      --color-surface: #ffffff;
+      --color-page: #fff8f2;
+      --color-line: #f0d8c5;
+      --color-brand: #c45116;
+      --color-brand-dark: #8f350d;
+      --color-principal: #f95e00;
+      --color-footer-muted: #f5d9c5;
+      --color-section: #dfdcdc;
+    }
+
+    body {
+      margin: 0;
+      padding: 28px 16px;
+      background-color: #fff8f2;
+      background-color: var(--color-page, #fff8f2);
+      color: #1b2b1d;
+      color: var(--color-ink, #1b2b1d);
+      font-family: 'Courier New', Courier, monospace, sans-serif;
+      font-family: var(--font-sans, 'Courier New', Courier, monospace, sans-serif);
+    }
+
+    .container {
+      max-width: 580px;
+      margin: 0 auto;
+      background-color: #ffffff;
+      background-color: var(--color-surface, #ffffff);
+      border: 1px solid #f0d8c5;
+      border: 1px solid var(--color-line, #f0d8c5);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .header-email {
+      padding: 20px 20px 20px 20px;
+      text-align: center;
+      background-color: #dfdcdc;
+      background-color: #fd721c;
+      border-bottom: 1px solid #f0d8c5;
+      border-bottom: 1px solid var(--color-line, #f0d8c5);
+    }
+
+    .logo {
+      display: inline-block;
+      max-height: 54px;
+      width: auto;
+      height: auto;
+    }
+
+    .title-email {
+      margin: 24px 28px 14px;
+      font-size: 22px;
+      line-height: 1.35;
+      font-weight: 700;
+      color: #8f350d;
+      color: var(--color-brand-dark, #8f350d);
+    }
+
+    .title-email span {
+      color: #c45116;
+      color: var(--color-brand, #c45116);
+    }
+
+    .content-email {
+      margin: 0 28px 14px;
+      font-size: 15px;
+      line-height: 1.25;
+      color: #1b2b1d;
+      color: var(--color-ink, #1b2b1d);
+    }
+
+    .content-email:last-of-type {
+      margin-bottom: 26px;
+    }
+
+    .footer-email {
+      padding: 16px 28px;
+      background-color: #fff8f2;
+      background-color: var(--color-page, #fff8f2);
+      border-top: 1px solid #f5d9c5;
+      border-top: 1px solid var(--color-footer-muted, #f5d9c5);
+    }
+
+    .footer-content-email {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #66564c;
+      color: var(--color-muted, #66564c);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-email">
+      <img class="logo" src="cid:logoImage" alt="Logo PCMod" th:src="|cid:${logoCid}|" />
+    </div>
+
+    <h1 class="title-email">¡Compra realizada con éxito!</h1>
+    <p class="content-email">Estimado/a <span th:text="${name}">Usuario</span>,</p>
+    <p class="content-email">Su compra se ha realizado correctamente.</p>
+    <p class="content-email"><b>ID de compra:</b> <span th:text="${purchaseIdString}">#x-xx/xx/xxxx-xx:xx-x</span></p>
+
+    <div class="footer-email">
+      <p class="footer-content-email">Si tiene alguna pregunta, no dude en contactarnos: <a href="mailto:pcmod.store.tfg@gmail.com">pcmod.store.tfg@gmail.com</a></p>
+    </div>
+  </div>
+</body>
+</html>

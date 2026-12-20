@@ -54,4 +54,30 @@ public class EmailService {
       log.error("Error al enviar el correo de bienvenida a {}", to, ex);
     }
   }
+
+  public void sendPurchaseConfirmationEmail(String to, String name, String purchaseIdString) {
+    MimeMessage mimeMessage = mailSender.createMimeMessage();
+
+    try {
+      MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
+      helper.setFrom(fromAddress);
+      helper.setTo(to);
+      helper.setSubject("PCMod - Compra completada: " + purchaseIdString);
+
+      Context context = new Context();
+      context.setVariable("name", name);
+      context.setVariable("purchaseIdString", purchaseIdString);
+      context.setVariable("logoCid", LOGO_CID);
+
+      String htmlContent = templateEngine.process("email-purchase-confirmation", context);
+      helper.setText(htmlContent, true);
+
+      ClassPathResource logoResource = new ClassPathResource("static/Full_Logo.png");
+      helper.addInline(LOGO_CID, logoResource);
+
+      mailSender.send(mimeMessage);
+    } catch (MessagingException | MailException ex) {
+      log.error("Error al enviar el correo de confirmación de compra a {}", to, ex);
+    }
+  }
 }

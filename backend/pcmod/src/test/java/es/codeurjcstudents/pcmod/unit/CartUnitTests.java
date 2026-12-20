@@ -19,6 +19,8 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
@@ -27,6 +29,9 @@ import es.codeurjcstudents.pcmod.dto.CartMapper;
 import es.codeurjcstudents.pcmod.dto.OrderMapper;
 import es.codeurjcstudents.pcmod.enums.ComponentType;
 import es.codeurjcstudents.pcmod.enums.OrderStatus;
+import es.codeurjcstudents.pcmod.events.EventAction;
+import es.codeurjcstudents.pcmod.events.PurchaseCompletedEvent;
+import es.codeurjcstudents.pcmod.events.RegisterEvent;
 import es.codeurjcstudents.pcmod.model.Cart;
 import es.codeurjcstudents.pcmod.model.CartItem;
 import es.codeurjcstudents.pcmod.model.Component;
@@ -39,6 +44,7 @@ import es.codeurjcstudents.pcmod.repository.OrdersRepository;
 import es.codeurjcstudents.pcmod.repository.UsersRepository;
 import es.codeurjcstudents.pcmod.service.CartService;
 import es.codeurjcstudents.pcmod.service.OrdersService;
+import es.codeurjcstudents.pcmod.service.UsersService;
 
 @Tag("server-unit")
 public class CartUnitTests {
@@ -494,7 +500,8 @@ public class CartUnitTests {
     OrderMapper orderMapper = mock(OrderMapper.class);
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
 
     assertThrows(NullPointerException.class, () -> ordersService.saveOrder(null));
 
@@ -510,7 +517,8 @@ public class CartUnitTests {
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
     Principal principal = mock(Principal.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
 
     User user = new User("user1", "test", "userTest1", "c/testaddress",
         "testuser1@example.com", passwordEncoder.encode("pass"), "REGISTERED_USER");
@@ -552,7 +560,8 @@ public class CartUnitTests {
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
     Principal principal = mock(Principal.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
 
     User user = new User("user1", "test", "userTest1", "c/testaddress",
         "testuser1@example.com", passwordEncoder.encode("pass"), "REGISTERED_USER");
@@ -584,8 +593,8 @@ public class CartUnitTests {
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
     Principal principal = mock(Principal.class);
-
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
 
     User user = new User("admin", "test", "adminTest1", "c/testaddress",
         "testadmin1@example.com", passwordEncoder.encode("adminpass"), "REGISTERED_USER");
@@ -609,9 +618,10 @@ public class CartUnitTests {
     OrderMapper orderMapper = mock(OrderMapper.class);
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
     Principal principal = mock(Principal.class);
 
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
 
     User user = new User("admin", "test", "adminTest1", "c/testaddress",
         "testadmin1@example.com", passwordEncoder.encode("adminpass"), "REGISTERED_USER");
@@ -627,12 +637,75 @@ public class CartUnitTests {
   }
 
   @Test
+  public void testCheckoutPublishEvent() {
+    OrdersRepository ordersRepository = mock(OrdersRepository.class);
+    OrderMapper orderMapper = mock(OrderMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    Principal principal = mock(Principal.class);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
+
+    User user = new User("userTestEmail", "test", "userTestEmail", "c/testaddress",
+        "testuserEmail@example.com", passwordEncoder.encode("pass"), "REGISTERED_USER");
+
+    Component component = new Component("AMD Ryzen 7 7800X3D", "8 núcleos y 16 hilos ideales para gaming",
+        ComponentType.CPU, "AMD", BigDecimal.valueOf(350.00), 5);
+    component.setId(1L);
+
+    Cart cart = new Cart(user);
+    user.setCart(cart);
+    cart.addItem(new CartItem(cart, component, 2));
+
+    when(principal.getName()).thenReturn("1");
+    when(usersRepository.findById(1L)).thenReturn(Optional.of(user));
+    when(componentsRepository.findByIdWithLock(1L)).thenReturn(Optional.of(component));
+    when(ordersRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    ordersService.saveOrder(principal);
+
+    ArgumentCaptor<PurchaseCompletedEvent> eventCaptor = ArgumentCaptor.forClass(PurchaseCompletedEvent.class);
+    verify(eventPublisher).publishEvent(eventCaptor.capture());
+
+    PurchaseCompletedEvent publishedEvent = eventCaptor.getValue();
+    assertEquals(EventAction.PURCHASE_COMPLETED, publishedEvent.action());
+    assertEquals("userTestEmail", publishedEvent.name());
+    assertEquals("testuserEmail@example.com", publishedEvent.email());
+    assertTrue(publishedEvent.purchaseIdString().contains("userTestEmail"));
+  }
+
+  @Test
+  public void testInvalidCheckoutDoesNotPublishEvent() {
+    OrdersRepository ordersRepository = mock(OrdersRepository.class);
+    OrderMapper orderMapper = mock(OrderMapper.class);
+    UsersRepository usersRepository = mock(UsersRepository.class);
+    ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    Principal principal = mock(Principal.class);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
+
+    User user = new User("userTestEmail", "test", "userTestEmail", "c/testaddress",
+        "testuserEmail@example.com", passwordEncoder.encode("pass"), "REGISTERED_USER");
+
+    Cart cart = new Cart(user);
+    user.setCart(cart);
+
+    when(principal.getName()).thenReturn("1");
+    when(usersRepository.findById(1L)).thenReturn(Optional.of(user));
+
+    assertThrows(ResponseStatusException.class, () -> ordersService.saveOrder(principal));
+
+    verify(eventPublisher, never()).publishEvent(any());
+  }
+
+  @Test
   public void testCheckItemsAvailabilityWithValidStockComponents() {
     OrdersRepository ordersRepository = mock(OrdersRepository.class);
     OrderMapper orderMapper = mock(OrderMapper.class);
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
 
     User user = new User("user1", "test", "userTest1", "c/testaddress",
         "testuser1@example.com", passwordEncoder.encode("pass"), "REGISTERED_USER");
@@ -656,7 +729,8 @@ public class CartUnitTests {
     OrderMapper orderMapper = mock(OrderMapper.class);
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
 
     User user = new User("user1", "test", "userTest1", "c/testaddress",
         "testuser1@example.com", passwordEncoder.encode("pass"), "REGISTERED_USER");
@@ -680,7 +754,8 @@ public class CartUnitTests {
     OrderMapper orderMapper = mock(OrderMapper.class);
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
 
     assertThrows(NullPointerException.class, () -> ordersService.checkItemsAvailability(null));
   }
@@ -691,8 +766,9 @@ public class CartUnitTests {
     OrderMapper orderMapper = mock(OrderMapper.class);
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
+    ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
 
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
 
     Component component = new Component("AMD Ryzen 7 7800X3D", "8 núcleos y 16 hilos ideales para gaming",
         ComponentType.CPU, "AMD", BigDecimal.valueOf(350.00), 5);

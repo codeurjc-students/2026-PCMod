@@ -124,4 +124,37 @@ public class EmailIntegrationTests {
     assertDoesNotThrow(() -> emailService.sendWelcomeEmail("testuser@example.com", "userTestName"));
     verify(mailSender).send(mimeMessage);
   }
+
+  @Test
+  void sendPurchaseConfirmationEmailBuildAndSendMessage() throws Exception {
+    emailService.sendPurchaseConfirmationEmail("testuser@example.com", "userTestName", "#1");
+
+    verify(mailSender).createMimeMessage();
+    verify(mailSender).send(mimeMessage);
+
+    mimeMessage.saveChanges();
+
+    assertEquals("PCMod - Compra completada: #1", mimeMessage.getSubject());
+
+    Address[] from = mimeMessage.getFrom();
+    assertEquals(1, from.length);
+    assertEquals("ci@pcmod.invalid", ((InternetAddress) from[0]).getAddress());
+
+    Address[] to = mimeMessage.getAllRecipients();
+    assertEquals(1, to.length);
+    assertEquals("testuser@example.com", ((InternetAddress) to[0]).getAddress());
+
+    String htmlPart = extractHtmlContent(mimeMessage.getContent());
+    assertFalse(htmlPart.isBlank());
+    assertTrue(htmlPart.contains("userTestName"));
+    assertTrue(htmlPart.contains("cid:logoImage"));
+  }
+
+  @Test
+  void sendPurchaseConfirmationEmailDoesNotThrowWhenSendingFails() {
+    doThrow(new MailSendException("Simulated error")).when(mailSender).send(any(MimeMessage.class));
+
+    assertDoesNotThrow(() -> emailService.sendPurchaseConfirmationEmail("testuser@example.com", "userTestName", "#1"));
+    verify(mailSender).send(mimeMessage);
+  }
 }
