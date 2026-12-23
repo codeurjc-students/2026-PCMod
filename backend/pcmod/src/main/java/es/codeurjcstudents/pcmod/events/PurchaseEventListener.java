@@ -20,7 +20,7 @@ public class PurchaseEventListener {
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void handlePurchaseCompleted(PurchaseCompletedEvent event) {
     if (event.action() == EventAction.PURCHASE_COMPLETED) {
-      emailService.sendPurchaseConfirmationEmail(event.email(), event.name(), event.purchaseIdString());
+      emailService.sendPurchaseConfirmationEmail(event.email(), event.name(), event.purchaseIdString(), event.invoiceData());
     }
   }
 }

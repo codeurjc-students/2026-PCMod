@@ -1,8 +1,10 @@
 package es.codeurjcstudents.pcmod.integration;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -92,6 +94,23 @@ public class EmailIntegrationTests {
     return "";
   }
 
+  private BodyPart findPartWithFileName(Multipart multipart, String fileName) throws Exception {
+    for (int i = 0; i < multipart.getCount(); i++) {
+      BodyPart part = multipart.getBodyPart(i);
+      String partFileName = part.getFileName();
+      if (partFileName != null && partFileName.contains(fileName)) {
+        return part;
+      }
+      if (part.isMimeType("multipart/*")) {
+        BodyPart nestedMatch = findPartWithFileName((Multipart) part.getContent(), fileName);
+        if (nestedMatch != null) {
+          return nestedMatch;
+        }
+      }
+    }
+    return null;
+  }
+
   @Test
   void sendWelcomeEmailBuildAndSendMessage() throws Exception {
     emailService.sendWelcomeEmail("testuser@example.com", "userTestName");
@@ -127,7 +146,9 @@ public class EmailIntegrationTests {
 
   @Test
   void sendPurchaseConfirmationEmailBuildAndSendMessage() throws Exception {
-    emailService.sendPurchaseConfirmationEmail("testuser@example.com", "userTestName", "#1");
+    byte[] expected = {1, 2, 3};
+
+    emailService.sendPurchaseConfirmationEmail("testuser@example.com", "userTestName", "#1", expected);
 
     verify(mailSender).createMimeMessage();
     verify(mailSender).send(mimeMessage);
@@ -148,13 +169,17 @@ public class EmailIntegrationTests {
     assertFalse(htmlPart.isBlank());
     assertTrue(htmlPart.contains("userTestName"));
     assertTrue(htmlPart.contains("cid:logoImage"));
+
+    BodyPart attachment = findPartWithFileName((Multipart) mimeMessage.getContent(), "factura");
+    assertNotNull(attachment);
+    assertArrayEquals(expected, attachment.getInputStream().readAllBytes());
   }
 
   @Test
   void sendPurchaseConfirmationEmailDoesNotThrowWhenSendingFails() {
     doThrow(new MailSendException("Simulated error")).when(mailSender).send(any(MimeMessage.class));
 
-    assertDoesNotThrow(() -> emailService.sendPurchaseConfirmationEmail("testuser@example.com", "userTestName", "#1"));
+    assertDoesNotThrow(() -> emailService.sendPurchaseConfirmationEmail("testuser@example.com", "userTestName", "#1", new byte[]{1, 2, 3}));
     verify(mailSender).send(mimeMessage);
   }
 }

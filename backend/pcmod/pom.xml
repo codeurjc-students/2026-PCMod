@@ -134,6 +134,12 @@
       <artifactId>spring-boot-starter-thymeleaf</artifactId>
     </dependency>
 
+    <dependency>
+      <groupId>com.github.librepdf</groupId>
+      <artifactId>openpdf</artifactId>
+      <version>4.0.1</version>
+    </dependency>
+
   </dependencies>
 
   <dependencyManagement>

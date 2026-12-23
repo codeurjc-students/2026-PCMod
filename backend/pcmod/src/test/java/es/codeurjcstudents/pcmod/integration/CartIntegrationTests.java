@@ -437,6 +437,7 @@ public class CartIntegrationTests {
       assertEquals("user", eventRecorder.getEvents().get(0).name());
       assertEquals("testuserEmail@example.com", eventRecorder.getEvents().get(0).email());
       assertTrue(eventRecorder.getEvents().get(0).purchaseIdString().contains("userTestEmail"));
+      assertTrue(eventRecorder.getEvents().get(0).invoiceData().length > 0);
   }
 
   @Test

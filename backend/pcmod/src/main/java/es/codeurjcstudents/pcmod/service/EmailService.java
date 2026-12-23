@@ -3,6 +3,7 @@ package es.codeurjcstudents.pcmod.service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -55,7 +56,7 @@ public class EmailService {
     }
   }
 
-  public void sendPurchaseConfirmationEmail(String to, String name, String purchaseIdString) {
+  public void sendPurchaseConfirmationEmail(String to, String name, String purchaseIdString, byte[] invoiceData) {
     MimeMessage mimeMessage = mailSender.createMimeMessage();
 
     try {
@@ -74,6 +75,11 @@ public class EmailService {
 
       ClassPathResource logoResource = new ClassPathResource("static/Full_Logo.png");
       helper.addInline(LOGO_CID, logoResource);
+
+      if (invoiceData != null && invoiceData.length > 0) {
+        String fileName = "factura-" + purchaseIdString.replace("#", "").replace("/", "-") + ".pdf";
+        helper.addAttachment(fileName, new ByteArrayResource(invoiceData), "application/pdf");
+      }
 
       mailSender.send(mimeMessage);
     } catch (MessagingException | MailException ex) {
