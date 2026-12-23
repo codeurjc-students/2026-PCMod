@@ -32,6 +32,7 @@ import es.codeurjcstudents.pcmod.model.User;
 import es.codeurjcstudents.pcmod.repository.ComponentsRepository;
 import es.codeurjcstudents.pcmod.repository.OrdersRepository;
 import es.codeurjcstudents.pcmod.repository.UsersRepository;
+import es.codeurjcstudents.pcmod.service.InvoiceService;
 import es.codeurjcstudents.pcmod.service.OrdersService;
 
 @Tag("server-unit")
@@ -46,7 +47,8 @@ public class OrdersUnitTests {
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
     ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
+    InvoiceService invoiceService = mock(InvoiceService.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher, invoiceService);
     Pageable pageable = mock(Pageable.class);
 
     List<Order> orderList = Arrays.asList(new Order(), new Order());
@@ -66,7 +68,8 @@ public class OrdersUnitTests {
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
     ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
+    InvoiceService invoiceService = mock(InvoiceService.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher, invoiceService);
 
     when(ordersRepository.findById(any())).thenReturn(Optional.empty());
 
@@ -81,7 +84,8 @@ public class OrdersUnitTests {
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
     ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
+    InvoiceService invoiceService = mock(InvoiceService.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher, invoiceService);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
     passwordEncoder.encode("pass"), "REGISTERED_USER");
@@ -103,7 +107,8 @@ public class OrdersUnitTests {
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
     UsersRepository usersRepository = mock(UsersRepository.class);
     ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
+    InvoiceService invoiceService = mock(InvoiceService.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher, invoiceService);
     Pageable pageable = mock(Pageable.class);
 
     List<Order> orderList = Arrays.asList(new Order(), new Order());
@@ -123,7 +128,8 @@ public class OrdersUnitTests {
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
     ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
+    InvoiceService invoiceService = mock(InvoiceService.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher, invoiceService);
 
     when(ordersRepository.findById(any())).thenReturn(Optional.empty());
 
@@ -138,7 +144,8 @@ public class OrdersUnitTests {
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
     ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
+    InvoiceService invoiceService = mock(InvoiceService.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher, invoiceService);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
     passwordEncoder.encode("pass"), "REGISTERED_USER");
@@ -159,7 +166,8 @@ public class OrdersUnitTests {
     UsersRepository usersRepository = mock(UsersRepository.class);
     ComponentsRepository componentsRepository = mock(ComponentsRepository.class);
     ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
-    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher);
+    InvoiceService invoiceService = mock(InvoiceService.class);
+    OrdersService ordersService = new OrdersService(ordersRepository, orderMapper, usersRepository, componentsRepository, eventPublisher, invoiceService);
 
     User user = new User("user", "test", "userTest", "c/testaddress", "testuser@example.com",
     passwordEncoder.encode("pass"), "REGISTERED_USER");

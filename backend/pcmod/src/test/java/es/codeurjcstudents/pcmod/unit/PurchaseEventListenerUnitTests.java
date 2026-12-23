@@ -28,19 +28,20 @@ public class PurchaseEventListenerUnitTests {
 
   @Test
   public void testHandlePurchaseCompletedSendsConfirmationEmail() {
-    PurchaseCompletedEvent event = new PurchaseCompletedEvent(EventAction.PURCHASE_COMPLETED, "userTestName", "testuser@example.com", "#1");
+    PurchaseCompletedEvent event = new PurchaseCompletedEvent(EventAction.PURCHASE_COMPLETED, "userTestName", "testuser@example.com",
+       "#1", new byte[]{1, 2, 3});
 
     listener.handlePurchaseCompleted(event);
 
-    verify(emailService).sendPurchaseConfirmationEmail("testuser@example.com", "userTestName", "#1");
+    verify(emailService).sendPurchaseConfirmationEmail("testuser@example.com", "userTestName", "#1", new byte[]{1, 2, 3});
   }
 
   @Test
   public void testHandlePurchaseCompletedDoesNothingWhenActionIsNotPurchaseCompleted() {
-    PurchaseCompletedEvent event = new PurchaseCompletedEvent(null, "userTestName", "testuser@example.com", "#1");
+    PurchaseCompletedEvent event = new PurchaseCompletedEvent(null, "userTestName", "testuser@example.com", "#1", new byte[]{1, 2, 3});
 
     listener.handlePurchaseCompleted(event);
 
-    verify(emailService, never()).sendPurchaseConfirmationEmail(any(), any(), any());
+    verify(emailService, never()).sendPurchaseConfirmationEmail(any(), any(), any(), any());
   }
 }

@@ -1,6 +1,8 @@
 package es.codeurjcstudents.pcmod.integration;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -96,14 +98,34 @@ public class PurchaseEventListenerIntegrationTests {
     return "";
   }
 
+  private BodyPart findPartWithFileName(Multipart multipart, String fileName) throws Exception {
+    for (int i = 0; i < multipart.getCount(); i++) {
+      BodyPart part = multipart.getBodyPart(i);
+      String partFileName = part.getFileName();
+      if (partFileName != null && partFileName.contains(fileName)) {
+        return part;
+      }
+      if (part.isMimeType("multipart/*")) {
+        BodyPart nestedMatch = findPartWithFileName((Multipart) part.getContent(), fileName);
+        if (nestedMatch != null) {
+          return nestedMatch;
+        }
+      }
+    }
+    return null;
+  }
+
   @Test
   void testHandlePurchaseCompletedSendsPurchaseConfirmationEmail() throws Exception {
+    byte[] expected = {1, 2, 3};
+    
     transactionTemplate.executeWithoutResult(status ->
         eventPublisher.publishEvent(new PurchaseCompletedEvent(
             EventAction.PURCHASE_COMPLETED,
             "userTestName",
             "testuser@example.com",
-            "#1")));
+            "#1",
+            expected)));
 
     Thread.sleep(500);
 
@@ -116,6 +138,10 @@ public class PurchaseEventListenerIntegrationTests {
 
     String htmlContent = extractHtmlContent(mimeMessage.getContent());
     assertTrue(htmlContent.contains("userTestName"));
+
+    BodyPart attachment = findPartWithFileName((Multipart) mimeMessage.getContent(), "factura");
+    assertNotNull(attachment);
+    assertArrayEquals(expected, attachment.getInputStream().readAllBytes());
   }
 
   @Test
@@ -125,7 +151,8 @@ public class PurchaseEventListenerIntegrationTests {
             null,
             "userTestName",
             "testuser@example.com",
-            "#1")));
+            "#1",
+            new byte[]{1, 2, 3})));
 
     Thread.sleep(300);
 

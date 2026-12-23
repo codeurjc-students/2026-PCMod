@@ -23,7 +23,6 @@ import es.codeurjcstudents.pcmod.dto.OrderMapper;
 import es.codeurjcstudents.pcmod.enums.OrderStatus;
 import es.codeurjcstudents.pcmod.events.EventAction;
 import es.codeurjcstudents.pcmod.events.PurchaseCompletedEvent;
-import es.codeurjcstudents.pcmod.events.RegisterEvent;
 import es.codeurjcstudents.pcmod.model.Cart;
 import es.codeurjcstudents.pcmod.model.CartItem;
 import es.codeurjcstudents.pcmod.model.Component;
@@ -45,18 +44,21 @@ public class OrdersService {
   private final UsersRepository usersRepository;
   private final ComponentsRepository componentsRepository;
   private final ApplicationEventPublisher eventPublisher;
+	private final InvoiceService invoiceService;
 
   private static final String NOT_FOUND_MESSAGE = "Pedido no encontrado.";
   private static final String USER_NOT_FOUND_MESSAGE = "Usuario no encontrado";
   private static final String COMPONENT_NOT_FOUND = "Componente no encontrado";
   private static final String EMPTY_CART_MESSAGE = "El carro de compra está vacío";
 
-  public OrdersService(OrdersRepository ordersRepository, OrderMapper orderMapper, UsersRepository usersRepository, ComponentsRepository componentsRepository, ApplicationEventPublisher eventPublisher) {
+  public OrdersService(OrdersRepository ordersRepository, OrderMapper orderMapper, UsersRepository usersRepository, 
+      ComponentsRepository componentsRepository, ApplicationEventPublisher eventPublisher, InvoiceService invoiceService) {
     this.ordersRepository = ordersRepository;
     this.orderMapper = orderMapper;
     this.usersRepository = usersRepository;
     this.componentsRepository = componentsRepository;
     this.eventPublisher = eventPublisher;
+    this.invoiceService = invoiceService;
   }
 
   /**
@@ -170,7 +172,10 @@ public class OrdersService {
 
     String formattedDate = savedOrder.getCreatedAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy-HH:mm"));
     String purchaseIdString = "#" + savedOrder.getId() + "-" + formattedDate + "-" + savedOrder.getUserUsername();
-    PurchaseCompletedEvent purchaseEvent = new PurchaseCompletedEvent(EventAction.PURCHASE_COMPLETED, user.getName(), user.getEmail(), purchaseIdString);
+
+    byte[] invoiceData = invoiceService.generateInvoice(savedOrder, purchaseIdString);
+
+    PurchaseCompletedEvent purchaseEvent = new PurchaseCompletedEvent(EventAction.PURCHASE_COMPLETED, user.getName(), user.getEmail(), purchaseIdString, invoiceData);
     eventPublisher.publishEvent(purchaseEvent);
 
     return savedOrder;

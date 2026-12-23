@@ -444,7 +444,7 @@ public class CartSystemTests {
       .then().statusCode(200).contentType(ContentType.JSON)
       .body("numberOfElements", equalTo(2));
 
-    verify(emailService, times(1)).sendPurchaseConfirmationEmail(any(), any(), any());
+    verify(emailService, times(1)).sendPurchaseConfirmationEmail(any(), any(), any(), any());
   }
 
   @Test 
