@@ -1,10 +1,13 @@
 package es.codeurjcstudents.pcmod.unit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -43,5 +46,52 @@ public class PurchaseEventListenerUnitTests {
     listener.handlePurchaseCompleted(event);
 
     verify(emailService, never()).sendPurchaseConfirmationEmail(any(), any(), any(), any());
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("equalsCases")
+  void testEquals(String description, PurchaseCompletedEvent event, Object other, boolean expected) {
+    assertEquals(expected, event.equals(other), description);
+  }
+
+  private static Object[][] equalsCases() {
+    PurchaseCompletedEvent base = new PurchaseCompletedEvent(
+      EventAction.PURCHASE_COMPLETED, "name", "email", "purchase-1", new byte[]{1, 2, 3});
+
+    return new Object[][]{
+      {"same instance", base, base, true},
+      {"equal array content", base, new PurchaseCompletedEvent(
+        EventAction.PURCHASE_COMPLETED, "name", "email", "purchase-1", new byte[]{1, 2, 3}), true},
+      {"different action", base, new PurchaseCompletedEvent(
+        null, "name", "email", "purchase-1", new byte[]{1, 2, 3}), false},
+      {"different name", base, new PurchaseCompletedEvent(
+        EventAction.PURCHASE_COMPLETED, "other", "email", "purchase-1", new byte[]{1, 2, 3}), false},
+      {"different email", base, new PurchaseCompletedEvent(
+        EventAction.PURCHASE_COMPLETED, "name", "other", "purchase-1", new byte[]{1, 2, 3}), false},
+      {"different purchase id", base, new PurchaseCompletedEvent(
+        EventAction.PURCHASE_COMPLETED, "name", "email", "other", new byte[]{1, 2, 3}), false},
+      {"different array content", base, new PurchaseCompletedEvent(
+        EventAction.PURCHASE_COMPLETED, "name", "email", "purchase-1", new byte[]{1, 2, 4}), false},
+      {"different type", base, "not an event", false}
+    };
+  }
+
+  @Test
+  void testHashCodeUsesInvoiceContent() {
+    PurchaseCompletedEvent first = new PurchaseCompletedEvent(
+        EventAction.PURCHASE_COMPLETED, "name", "email", "purchase-1", new byte[]{1, 2, 3});
+    PurchaseCompletedEvent second = new PurchaseCompletedEvent(
+        EventAction.PURCHASE_COMPLETED, "name", "email", "purchase-1", new byte[]{1, 2, 3});
+
+    assertEquals(first.hashCode(), second.hashCode());
+  }
+
+  @Test
+  void testToStringIncludesAllFieldsAndInvoiceContent() {
+    PurchaseCompletedEvent event = new PurchaseCompletedEvent(
+        EventAction.PURCHASE_COMPLETED, "name", "email", "purchase-1", new byte[]{1, 2, 3});
+
+    assertEquals("PurchaseCompletedEvent[action=PURCHASE_COMPLETED, name=name, email=email, "
+        + "purchaseIdString=purchase-1, invoiceData=[1, 2, 3]]", event.toString());
   }
 }
